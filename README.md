@@ -11,16 +11,16 @@ Doxygen comments in the headers. The Doxygen block on a declaration is the contr
 
 ## The headers
 
-| header                                                                       | what it holds                                                                                                                                                      |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`include/embed_turnstile.h`](include/embed_turnstile.h)                     | the thread scheduler: turnstiles that readers pass through and that a writer drains, a backoff in nanoseconds, and the sleep on the address of a word               |
-| [`include/embed_clock.h`](include/embed_clock.h)                             | the clock selection: the architecture family, its cycle counter and register width, the caller's clock or a counter pinned to a core, its frequency, and the scale of a tick to a microsecond |
-| [`include/embed_ticket_ring.h`](include/embed_ticket_ring.h)                 | the ticket ring: a ring of job slots that a ticket indexes, with a state machine per slot in the flag bits of its stamp, each transition one compare-and-swap inside a pass |
-| [`include/embed_atomic.h`](include/embed_atomic.h)                           | the atomic types: a 32-bit word on each target and a 64-bit word where the target has one, each with load, store, exchange, compare-and-swap, add, subtract, or, and, and raise, on the arm of the target |
+| header                                                                       | what it holds                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`include/embed_turnstile.h`](include/embed_turnstile.h)                     | the thread scheduler: turnstiles that readers pass through and that a writer drains, a backoff in nanoseconds, and the sleep on the address of a word                                                                                                                                                                         |
+| [`include/embed_clock.h`](include/embed_clock.h)                             | the clock selection: the architecture family, its cycle counter and register width, the caller's clock or a counter pinned to a core, its frequency, and the scale of a tick to a microsecond                                                                                                                                 |
+| [`include/embed_ticket_ring.h`](include/embed_ticket_ring.h)                 | the ticket ring: a ring of job slots that a ticket indexes, with a state machine per slot in the flag bits of its stamp, each transition one compare-and-swap inside a pass                                                                                                                                                   |
+| [`include/embed_atomic.h`](include/embed_atomic.h)                           | the atomic types: a 32-bit word on each target and a 64-bit word where the target has one, each with load, store, exchange, compare-and-swap, add, subtract, or, and, and raise, on the arm of the target                                                                                                                     |
 | [`include/embed_compiler_directives.h`](include/embed_compiler_directives.h) | the compiler directives, feature checks, the static assertion, attribute wrappers, diagnostic pragmas, an argument count and the build warning. Also the platform directives: the byte order, the unaligned load, the widest vector register, the class of the target, the arm of the atomics, and the host and device marker |
-| [`include/embed_dispatch_layout.h`](include/embed_dispatch_layout.h)         | the dispatch table: assertions that pin each function pointer of a struct to its slot, and the macros that call and define an entry point                            |
-| [`include/embed_types.h`](include/embed_types.h)                             | the widths: the fixed-width integers, the boolean, the word, the index, the raw word, the stored form of a 64-bit count, and the assertions that pin each one        |
-| [`include/embed_lane.h`](include/embed_lane.h)                               | the lane: the widest vector register of the target, with its loads, fills, arithmetic and byte masks, the mask of a count, the bytes before a set byte, and the bytes two lanes differ in |
+| [`include/embed_dispatch_layout.h`](include/embed_dispatch_layout.h)         | the dispatch table: assertions that pin each function pointer of a struct to its slot, and the macros that call and define an entry point                                                                                                                                                                                     |
+| [`include/embed_types.h`](include/embed_types.h)                             | the widths: the fixed-width integers, the boolean, the word, the index, the raw word, the stored form of a 64-bit count, and the assertions that pin each one                                                                                                                                                                 |
+| [`include/embed_lane.h`](include/embed_lane.h)                               | the lane: the widest vector register of the target, with its loads, fills, arithmetic and byte masks, the mask of a count, the bytes before a set byte, and the bytes two lanes differ in                                                                                                                                     |
 
 ### The thread scheduler
 
@@ -75,10 +75,10 @@ The ticket ring is the job queue of the scheduler. It has 2^shift slots, and a s
 and a job pointer. The stamp is one atomic machine word: the epoch in the high bits, 16 flag bits,
 and the ticket in the low bits. The low shift bits of the ticket select the slot.
 
-| word    | ticket          | flags          | epoch          |
-| ------- | --------------- | -------------- | -------------- |
-| 64 bits | bits 0 to 31    | bits 32 to 47  | bits 48 to 63  |
-| 32 bits | bits 0 to 11    | bits 12 to 27  | bits 28 to 31  |
+| word    | ticket       | flags         | epoch         |
+| ------- | ------------ | ------------- | ------------- |
+| 64 bits | bits 0 to 31 | bits 32 to 47 | bits 48 to 63 |
+| 32 bits | bits 0 to 11 | bits 12 to 27 | bits 28 to 31 |
 
 A word of 16 bits has no room for the three fields, and the header stops the build there.
 
@@ -132,11 +132,11 @@ device pass. A kernel calls the same function that a host walk calls.
 
 The target sets three widths, and a build can set each one on the command line.
 
-| width                  | macro              | source                                                                                         |
-| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
-| the word, `embed_word` | `EMBED_WORD_BITS`  | `UINTPTR_MAX`: 64, 32 or 16, and `#error` for any other value                                   |
-| the index, `embed_index` | `EMBED_INDEX_BITS` | 16 where the word is 16 bits, and 32 above it                                                |
-| the lane, `embed_lane` | `EMBED_LANE_BITS`  | the widest vector register: 512 under AVX-512, 256 under AVX2 and on a CUDA device, 128 under SSE2 or NEON, and 64 or 32 where the target has no vector unit |
+| width                    | macro              | source                                                                                                                                                       |
+| ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| the word, `embed_word`   | `EMBED_WORD_BITS`  | `UINTPTR_MAX`: 64, 32 or 16, and `#error` for any other value                                                                                                |
+| the index, `embed_index` | `EMBED_INDEX_BITS` | 16 where the word is 16 bits, and 32 above it                                                                                                                |
+| the lane, `embed_lane`   | `EMBED_LANE_BITS`  | the widest vector register: 512 under AVX-512, 256 under AVX2 and on a CUDA device, 128 under SSE2 or NEON, and 64 or 32 where the target has no vector unit |
 
 The word is the register that each count, mask and carry runs in. The index is for offsets and
 lengths, which do not need the full register. The lane is the unit of a bulk pass over memory: a
@@ -175,13 +175,13 @@ In C++, `EMBED_CALL` builds a braced temporary. Before C++20, its initializers g
 
 ### The atomic words
 
-| name                 | width                                                                  |
-| -------------------- | ---------------------------------------------------------------------- |
-| `embed_atomic_u32`   | 32 bits, on every arm                                                  |
-| `embed_atomic_u64`   | 64 bits, where `EMBED_ATOMIC_HAS_64` is 1                              |
-| `embed_atomic_word`  | 64 bits on a word of 64 bits, and 32 bits below it                     |
-| `embed_atomic_usize` | the width of `size_t`                                                  |
-| `embed_atomic_uptr`  | the width of `uintptr_t`                                               |
+| name                 | width                                                                     |
+| -------------------- | ------------------------------------------------------------------------- |
+| `embed_atomic_u32`   | 32 bits, on every arm                                                     |
+| `embed_atomic_u64`   | 64 bits, where `EMBED_ATOMIC_HAS_64` is 1                                 |
+| `embed_atomic_word`  | 64 bits on a word of 64 bits, and 32 bits below it                        |
+| `embed_atomic_usize` | the width of `size_t`                                                     |
+| `embed_atomic_uptr`  | the width of `uintptr_t`                                                  |
 | `embed_stored_u64`   | 64 bits: one `embed_u64`, or two `embed_u32` halves on an embedded target |
 
 No arm has an atomic word of 16 bits. So a word of 16 bits has an `embed_atomic_word` of 32 bits,
@@ -236,34 +236,34 @@ width of `uintptr_t`, so it holds on a pointer of 16, 32 or 64 bits.
 
 A build defines each of these ahead of the first header that it includes.
 
-| macro                          | default                                                     | what it sets                                          |
-| ------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------- |
-| `EMBED_WORD_BITS`              | the width of `UINTPTR_MAX`                                  | the word                                              |
-| `EMBED_INDEX_BITS`             | 32, or 16 on a word of 16 bits                              | the index                                             |
-| `EMBED_LANE_BITS`              | the widest vector register                                  | the lane                                              |
-| `EMBED_LANE_PORTABLE`          | 0                                                           | 1 takes the portable arm of the lane on any target    |
-| `EMBED_BIG_ENDIAN`             | 1 where `__BYTE_ORDER__` is big-endian, else 0              | the byte order                                        |
-| `EMBED_FAST_UNALIGNED_LOAD`    | 1 where `__ARM_FEATURE_UNALIGNED` is defined, else 0        | whether one instruction loads a word from any address |
-| `EMBED_NULL`                   | `((void *)0)`                                               | the null pointer of the platform                      |
-| `EMBED_NULL_ZERO_BITS`         | 1                                                           | whether the null pointer is all zero bits             |
-| `EMBED_TARGET`                 | device on CUDA, host with a vector register, else embedded  | the class of the target, which the defaults below read |
-| `EMBED_TURNSTILE_LANES`        | 4 on an embedded target, else 64                            | the lanes of a set, from 1 to 64                      |
-| `EMBED_TURNSTILE_UNIT_SHIFT`   | 10 on a host, else 0                                        | the unit of the backoff, 2^shift ns, 10 at max        |
-| `EMBED_TURNSTILE_SPIN_PAUSE()` | the pause instruction where the compiler has one            | the pause of a spin                                   |
-| `EMBED_TICKET_JOB_CHECK`       | 1                                                           | 0 turns off the check of the job pointer              |
-| `EMBED_CLOCK_HZ`               | 1000000, with a build warning                               | the ticks of the clock in one second                  |
-| `EMBED_CLOCK_SOURCE`           | `EMBED_CLOCK_OWN` where the architecture has a cycle counter, else `EMBED_CLOCK_CALLER`, with a build warning | the caller's clock, or a counter pinned to a core |
-| `EMBED_CLOCK_CORE`             | 0, with a build warning                                     | the core of the pinned counter, under `EMBED_CLOCK_OWN` alone |
-| `EMBED_INLINE`                 | `static inline` with `always_inline`                        | the inline policy of each function                    |
+| macro                          | default                                                                                                       | what it sets                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `EMBED_WORD_BITS`              | the width of `UINTPTR_MAX`                                                                                    | the word                                                      |
+| `EMBED_INDEX_BITS`             | 32, or 16 on a word of 16 bits                                                                                | the index                                                     |
+| `EMBED_LANE_BITS`              | the widest vector register                                                                                    | the lane                                                      |
+| `EMBED_LANE_PORTABLE`          | 0                                                                                                             | 1 takes the portable arm of the lane on any target            |
+| `EMBED_BIG_ENDIAN`             | 1 where `__BYTE_ORDER__` is big-endian, else 0                                                                | the byte order                                                |
+| `EMBED_FAST_UNALIGNED_LOAD`    | 1 where `__ARM_FEATURE_UNALIGNED` is defined, else 0                                                          | whether one instruction loads a word from any address         |
+| `EMBED_NULL`                   | `((void *)0)`                                                                                                 | the null pointer of the platform                              |
+| `EMBED_NULL_ZERO_BITS`         | 1                                                                                                             | whether the null pointer is all zero bits                     |
+| `EMBED_TARGET`                 | device on CUDA, host with a vector register, else embedded                                                    | the class of the target, which the defaults below read        |
+| `EMBED_TURNSTILE_LANES`        | 4 on an embedded target, else 64                                                                              | the lanes of a set, from 1 to 64                              |
+| `EMBED_TURNSTILE_UNIT_SHIFT`   | 10 on a host, else 0                                                                                          | the unit of the backoff, 2^shift ns, 10 at max                |
+| `EMBED_TURNSTILE_SPIN_PAUSE()` | the pause instruction where the compiler has one                                                              | the pause of a spin                                           |
+| `EMBED_TICKET_JOB_CHECK`       | 1                                                                                                             | 0 turns off the check of the job pointer                      |
+| `EMBED_CLOCK_HZ`               | 1000000, with a build warning                                                                                 | the ticks of the clock in one second                          |
+| `EMBED_CLOCK_SOURCE`           | `EMBED_CLOCK_OWN` where the architecture has a cycle counter, else `EMBED_CLOCK_CALLER`, with a build warning | the caller's clock, or a counter pinned to a core             |
+| `EMBED_CLOCK_CORE`             | 0, with a build warning                                                                                       | the core of the pinned counter, under `EMBED_CLOCK_OWN` alone |
+| `EMBED_INLINE`                 | `static inline` with `always_inline`                                                                          | the inline policy of each function                            |
 
 ### The targets
 
-| target                  | what builds                                |
-| ----------------------- | ------------------------------------------ |
-| a word of 64 bits       | each header                                |
-| a word of 32 bits       | each header                                |
-| a word of 16 bits       | each header but `embed_ticket_ring.h`      |
-| MSVC on a 32-bit target | each header, and no 64-bit atomic word     |
+| target                  | what builds                            |
+| ----------------------- | -------------------------------------- |
+| a word of 64 bits       | each header                            |
+| a word of 32 bits       | each header                            |
+| a word of 16 bits       | each header but `embed_ticket_ring.h`  |
+| MSVC on a 32-bit target | each header, and no 64-bit atomic word |
 
 The Lean proofs under [`theory/`](theory) hold the stamp and the flag matrix on the words of 32 and
 64 bits. They hold the lane word on the atomic words of 32 and 64 bits, and the backoff on each word.
@@ -364,19 +364,19 @@ git config core.hooksPath .githooks
 
 ## Files
 
-| path                                                 | contents                                                                             |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [`include/`](include)                                | the eight headers                                                                    |
-| [`cmake/`](cmake)                                    | `embedded_types_add_suite()` and `embedded_types_add_device_suite()`                 |
-| [`test/unit/`](test/unit)                            | one Unity suite for each header, and one for the device arm of the lane              |
-| [`test/headers/`](test/headers)                      | one translation unit for each header alone, which the build compiles and the SonarCloud scan reads the headers through |
-| [`test/support/`](test/support)                      | host threads for the contention cases, the host's sleep on the address of a word, and the inline policy of the coverage build |
-| [`test/prove/`](test/prove)                          | the CBMC harnesses, the GenMC thread clients of the turnstile and the ticket ring, and the host that the clients run on |
-| [`test/harness.py`](test/harness.py)                 | suite discovery, Unity runner generation, the build trees, the coverage, the proofs, and the site |
-| [`theory/`](theory)                                  | the Lean proofs: the widths, the atomics, the lane, the manifold of the turnstile, the ticket ring, the flag matrix, the claim of a slot, the device arm, the configuration of each target and the integrated algorithm. Also the research paper on the two |
-| [`docs/`](docs)                                      | the site: the hand-written pages, and the API pages from the headers                 |
-| [`tools/api_pages.py`](tools/api_pages.py)           | the tool that writes the API pages                                                   |
-| [`LICENSES/`](LICENSES)                              | the AGPL text and the two LicenseRef documents                                       |
+| path                                       | contents                                                                                                                                                                                                                                                    |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`include/`](include)                      | the eight headers                                                                                                                                                                                                                                           |
+| [`cmake/`](cmake)                          | `embedded_types_add_suite()` and `embedded_types_add_device_suite()`                                                                                                                                                                                        |
+| [`test/unit/`](test/unit)                  | one Unity suite for each header, and one for the device arm of the lane                                                                                                                                                                                     |
+| [`test/headers/`](test/headers)            | one translation unit for each header alone, which the build compiles and the SonarCloud scan reads the headers through                                                                                                                                      |
+| [`test/support/`](test/support)            | host threads for the contention cases, the host's sleep on the address of a word, and the inline policy of the coverage build                                                                                                                               |
+| [`test/prove/`](test/prove)                | the CBMC harnesses, the GenMC thread clients of the turnstile and the ticket ring, and the host that the clients run on                                                                                                                                     |
+| [`test/harness.py`](test/harness.py)       | suite discovery, Unity runner generation, the build trees, the coverage, the proofs, and the site                                                                                                                                                           |
+| [`theory/`](theory)                        | the Lean proofs: the widths, the atomics, the lane, the manifold of the turnstile, the ticket ring, the flag matrix, the claim of a slot, the device arm, the configuration of each target and the integrated algorithm. Also the research paper on the two |
+| [`docs/`](docs)                            | the site: the hand-written pages, and the API pages from the headers                                                                                                                                                                                        |
+| [`tools/api_pages.py`](tools/api_pages.py) | the tool that writes the API pages                                                                                                                                                                                                                          |
+| [`LICENSES/`](LICENSES)                    | the AGPL text and the two LicenseRef documents                                                                                                                                                                                                              |
 
 ## Licensing
 

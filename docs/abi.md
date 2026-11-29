@@ -4,16 +4,16 @@ This page states the interface of the eight headers. It covers the types, the ho
 
 ## The word and the atomic words
 
-| name                                                       | width                                                       |
-| ---------------------------------------------------------- | ----------------------------------------------------------- |
-| [`embed_word`](api/embed_types.md#embed_word)              | `EMBED_WORD_BITS`: 64, 32 or 16                             |
-| [`embed_index`](api/embed_types.md#embed_index)            | `EMBED_INDEX_BITS`: 32, or 16 on a word of 16 bits          |
-| [`embed_atomic_u32`](api/embed_atomic.md#embed_atomic_u32) | 32 bits, on every arm                                       |
-| [`embed_atomic_u64`](api/embed_atomic.md#embed_atomic_u64) | 64 bits, where `EMBED_ATOMIC_HAS_64` is 1                   |
-| [`embed_atomic_word`](api/embed_atomic.md#embed_atomic_word) | 64 bits on a word of 64 bits, and 32 bits below it        |
-| [`embed_atomic_usize`](api/embed_atomic.md#embed_atomic_usize) | the width of `size_t`                                   |
-| [`embed_atomic_uptr`](api/embed_atomic.md#embed_atomic_uptr) | the width of `uintptr_t`                                  |
-| [`embed_stored_u64`](api/embed_types.md#embed_stored_u64)  | 64 bits: one `embed_u64`, or two `embed_u32` halves on an embedded target |
+| name                                                           | width                                                                     |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [`embed_word`](api/embed_types.md#embed_word)                  | `EMBED_WORD_BITS`: 64, 32 or 16                                           |
+| [`embed_index`](api/embed_types.md#embed_index)                | `EMBED_INDEX_BITS`: 32, or 16 on a word of 16 bits                        |
+| [`embed_atomic_u32`](api/embed_atomic.md#embed_atomic_u32)     | 32 bits, on every arm                                                     |
+| [`embed_atomic_u64`](api/embed_atomic.md#embed_atomic_u64)     | 64 bits, where `EMBED_ATOMIC_HAS_64` is 1                                 |
+| [`embed_atomic_word`](api/embed_atomic.md#embed_atomic_word)   | 64 bits on a word of 64 bits, and 32 bits below it                        |
+| [`embed_atomic_usize`](api/embed_atomic.md#embed_atomic_usize) | the width of `size_t`                                                     |
+| [`embed_atomic_uptr`](api/embed_atomic.md#embed_atomic_uptr)   | the width of `uintptr_t`                                                  |
+| [`embed_stored_u64`](api/embed_types.md#embed_stored_u64)      | 64 bits: one `embed_u64`, or two `embed_u32` halves on an embedded target |
 
 No arm has an atomic word of 16 bits. So a word of 16 bits has an `embed_atomic_word` of 32 bits, and its lane words are 32 bits.
 
@@ -71,14 +71,14 @@ The compare and the sleep are one step with respect to [`embed_word_wake`](api/e
 
 ## The values that follow the word
 
-| value                                              | 64-bit word | 32-bit word | 16-bit word     |
-| -------------------------------------------------- | ----------- | ----------- | --------------- |
-| `EMBED_TICKET_BITS`, the width of the ticket       | 32          | 12          | no ticket ring  |
-| `EMBED_TICKET_EPOCH_BITS`, the width of the epoch  | 16          | 4           | no ticket ring  |
-| `EMBED_TICKET_RING_SHIFT_MAX`                      | 31          | 11          | no ticket ring  |
-| `EMBED_TURNSTILE_EXPONENT_MAX`                     | 20          | 20          | 5               |
-| the longest wait of the backoff on a CPU host      | 2^30 ns     | 2^30 ns     | 2^15 ns         |
-| the width of the generation in a lane word         | 61 bits     | 29 bits     | 29 bits         |
+| value                                             | 64-bit word | 32-bit word | 16-bit word    |
+| ------------------------------------------------- | ----------- | ----------- | -------------- |
+| `EMBED_TICKET_BITS`, the width of the ticket      | 32          | 12          | no ticket ring |
+| `EMBED_TICKET_EPOCH_BITS`, the width of the epoch | 16          | 4           | no ticket ring |
+| `EMBED_TICKET_RING_SHIFT_MAX`                     | 31          | 11          | no ticket ring |
+| `EMBED_TURNSTILE_EXPONENT_MAX`                    | 20          | 20          | 5              |
+| the longest wait of the backoff on a CPU host     | 2^30 ns     | 2^30 ns     | 2^15 ns        |
+| the width of the generation in a lane word        | 61 bits     | 29 bits     | 29 bits        |
 
 The ring has at max 2^`EMBED_TICKET_RING_SHIFT_MAX` slots. The generation rolls after 2^n counts, with n its width.
 
@@ -86,20 +86,20 @@ The ring has at max 2^`EMBED_TICKET_RING_SHIFT_MAX` slots. The generation rolls 
 
 A stamp is one `embed_word`. The ticket is in the low `EMBED_TICKET_BITS` bits, the 16 flag bits are above it, and the epoch is in the high bits.
 
-| field       | 64-bit word | 32-bit word |
-| ----------- | ----------- | ----------- |
-| the ticket  | bits 0 to 31  | bits 0 to 11  |
-| the flags   | bits 32 to 47 | bits 12 to 27 |
-| the epoch   | bits 48 to 63 | bits 28 to 31 |
+| field      | 64-bit word   | 32-bit word   |
+| ---------- | ------------- | ------------- |
+| the ticket | bits 0 to 31  | bits 0 to 11  |
+| the flags  | bits 32 to 47 | bits 12 to 27 |
+| the epoch  | bits 48 to 63 | bits 28 to 31 |
 
 The flag field holds these fields, from its bit 0 up:
 
-| bits of the flag field | field                                        |
-| ---------------------- | -------------------------------------------- |
-| 0 to 4                 | granted, pushed, popped, replayed, released  |
-| 5 to 7                 | the three-bit check of the job pointer       |
-| 8 to 14                | the lane index of the pop                    |
-| 15                     | the reserved bit, which no transition sets   |
+| bits of the flag field | field                                       |
+| ---------------------- | ------------------------------------------- |
+| 0 to 4                 | granted, pushed, popped, replayed, released |
+| 5 to 7                 | the three-bit check of the job pointer      |
+| 8 to 14                | the lane index of the pop                   |
+| 15                     | the reserved bit, which no transition sets  |
 
 A word of 16 bits has no room for the three fields, and `embed_ticket_ring.h` stops the build there.
 
@@ -109,33 +109,33 @@ Each transition of a slot takes an input stamp with its flag field clear. It ans
 
 A build defines each of these ahead of the first header that it includes.
 
-| macro                          | default                                        | what it sets                                 |
-| ------------------------------ | ---------------------------------------------- | -------------------------------------------- |
-| `EMBED_WORD_BITS`              | the width of `UINTPTR_MAX`                     | the word                                     |
-| `EMBED_INDEX_BITS`             | 32, or 16 on a word of 16 bits                 | the index                                    |
-| `EMBED_LANE_BITS`              | the widest vector register                     | the lane                                     |
-| `EMBED_LANE_PORTABLE`          | 0                                              | 1 takes the portable arm of the lane on any target |
-| `EMBED_BIG_ENDIAN`             | 1 where `__BYTE_ORDER__` is big-endian, else 0 | the byte order                               |
-| `EMBED_FAST_UNALIGNED_LOAD`    | 1 where `__ARM_FEATURE_UNALIGNED` is defined, else 0 | whether one instruction loads a word from any address |
-| `EMBED_NULL`                   | `((void *)0)`                                  | the null pointer of the platform             |
-| `EMBED_NULL_ZERO_BITS`         | 1                                              | whether the null pointer is all zero bits    |
-| `EMBED_CLOCK_HZ`               | 1000000, with a build warning                  | the ticks of the clock in one second         |
-| `EMBED_CLOCK_SOURCE`           | `EMBED_CLOCK_OWN` where the architecture has a cycle counter, else `EMBED_CLOCK_CALLER`, with a build warning | the caller's clock, or a counter pinned to a core |
-| `EMBED_CLOCK_CORE`             | 0, with a build warning                        | the core of the pinned counter, under `EMBED_CLOCK_OWN` alone |
-| `EMBED_TARGET`                 | device on CUDA, host with a vector register, else embedded | the class of the target, which the defaults below read |
-| `EMBED_TURNSTILE_LANES`        | 4 on an embedded target, else 64               | the lanes of a set, from 1 to 64             |
-| `EMBED_TURNSTILE_UNIT_SHIFT`   | 10 on a host, else 0                           | the unit of the backoff, 2^shift ns, 10 at max |
-| `EMBED_TURNSTILE_SPIN_PAUSE()` | the pause instruction where the compiler has one | the pause of a spin                        |
-| `EMBED_TICKET_JOB_CHECK`       | 1                                              | 0 turns off the check of the job pointer     |
-| `EMBED_INLINE`                 | `static inline` with `always_inline`           | the inline policy of each function           |
+| macro                          | default                                                                                                       | what it sets                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `EMBED_WORD_BITS`              | the width of `UINTPTR_MAX`                                                                                    | the word                                                      |
+| `EMBED_INDEX_BITS`             | 32, or 16 on a word of 16 bits                                                                                | the index                                                     |
+| `EMBED_LANE_BITS`              | the widest vector register                                                                                    | the lane                                                      |
+| `EMBED_LANE_PORTABLE`          | 0                                                                                                             | 1 takes the portable arm of the lane on any target            |
+| `EMBED_BIG_ENDIAN`             | 1 where `__BYTE_ORDER__` is big-endian, else 0                                                                | the byte order                                                |
+| `EMBED_FAST_UNALIGNED_LOAD`    | 1 where `__ARM_FEATURE_UNALIGNED` is defined, else 0                                                          | whether one instruction loads a word from any address         |
+| `EMBED_NULL`                   | `((void *)0)`                                                                                                 | the null pointer of the platform                              |
+| `EMBED_NULL_ZERO_BITS`         | 1                                                                                                             | whether the null pointer is all zero bits                     |
+| `EMBED_CLOCK_HZ`               | 1000000, with a build warning                                                                                 | the ticks of the clock in one second                          |
+| `EMBED_CLOCK_SOURCE`           | `EMBED_CLOCK_OWN` where the architecture has a cycle counter, else `EMBED_CLOCK_CALLER`, with a build warning | the caller's clock, or a counter pinned to a core             |
+| `EMBED_CLOCK_CORE`             | 0, with a build warning                                                                                       | the core of the pinned counter, under `EMBED_CLOCK_OWN` alone |
+| `EMBED_TARGET`                 | device on CUDA, host with a vector register, else embedded                                                    | the class of the target, which the defaults below read        |
+| `EMBED_TURNSTILE_LANES`        | 4 on an embedded target, else 64                                                                              | the lanes of a set, from 1 to 64                              |
+| `EMBED_TURNSTILE_UNIT_SHIFT`   | 10 on a host, else 0                                                                                          | the unit of the backoff, 2^shift ns, 10 at max                |
+| `EMBED_TURNSTILE_SPIN_PAUSE()` | the pause instruction where the compiler has one                                                              | the pause of a spin                                           |
+| `EMBED_TICKET_JOB_CHECK`       | 1                                                                                                             | 0 turns off the check of the job pointer                      |
+| `EMBED_INLINE`                 | `static inline` with `always_inline`                                                                          | the inline policy of each function                            |
 
 ## The targets
 
-| target                    | what builds                                       |
-| ------------------------- | ------------------------------------------------- |
-| a word of 64 bits         | each header                                       |
-| a word of 32 bits         | each header                                       |
-| a word of 16 bits         | each header but `embed_ticket_ring.h`             |
-| MSVC on a 32-bit target   | each header, and no 64-bit atomic word            |
+| target                  | what builds                            |
+| ----------------------- | -------------------------------------- |
+| a word of 64 bits       | each header                            |
+| a word of 32 bits       | each header                            |
+| a word of 16 bits       | each header but `embed_ticket_ring.h`  |
+| MSVC on a 32-bit target | each header, and no 64-bit atomic word |
 
 The Lean proofs under `theory/` hold the stamp and the flag matrix on the words of 32 and 64 bits. They hold the lane word on the atomic words of 32 and 64 bits, and the backoff on each word.

@@ -1,6 +1,6 @@
 # The Turnstile-Oracle Causal Ring
 
-This paper describes and verifies a decoupled synchronization and storage architecture. The synchronization half is the *turnstile*, a manifold of lanes in `include/embed_turnstile.h`. The storage half is the *ticket ring*, a power-of-two array of slots in `include/embed_ticket_ring.h`. Both are C11 headers of the embedded_types library [ISO C11](#src:ISO-C11). The formalization is the Lean 4 project under `theory/embedded_types` [Lean 4](#src:Lean4), and the model checks are the GenMC clients under `test/prove` [GenMC](#src:GenMC).
+This paper describes and verifies a decoupled synchronization and storage architecture. The synchronization half is the _turnstile_, a manifold of lanes in `include/embed_turnstile.h`. The storage half is the _ticket ring_, a power-of-two array of slots in `include/embed_ticket_ring.h`. Both are C11 headers of the embedded_types library [ISO C11](#src:ISO-C11). The formalization is the Lean 4 project under `theory/embedded_types` [Lean 4](#src:Lean4), and the model checks are the GenMC clients under `test/prove` [GenMC](#src:GenMC).
 
 Every claim below is one of three types, and the paper names the type each time. A claim is a theorem that Lean checks, or an execution space that GenMC exhausts under a named memory model. Otherwise it is an axiom that the artifact trusts from the target, the host or the caller.
 
@@ -14,7 +14,7 @@ We take the opposite position. The ring holds no counter and no per-slot sequenc
 
 The compare-and-swap is not a loop. It succeeds for exactly one caller and fails for every other, and a failure is a result, not a retry. The guard against the writer is outside the ring: the turnstile. A worker enters a turnstile before it touches the ring and leaves after. The entry is one atomic fetch-or on a lane word, the leave is one atomic fetch-add on the same word.
 
-A writer that wants to retire storage swaps a published pointer and *drains*. The drain reads each open lane once, and waits on each lane that a pass holds until that pass ends. The drain is the only wait in the architecture, and the only place where one thread observes the progress of another.
+A writer that wants to retire storage swaps a published pointer and _drains_. The drain reads each open lane once, and waits on each lane that a pass holds until that pass ends. The drain is the only wait in the architecture, and the only place where one thread observes the progress of another.
 
 The decoupling buys three things.
 
@@ -32,11 +32,11 @@ The architecture packs its state into two machine words, each one a composite of
 
 The **lane word** is the state of one turnstile lane. From bit 0 up, its fields are:
 
-| bits | field | meaning |
-|---|---|---|
-| 0 | busy | a pass, a contraction or a growth holds the lane |
-| 1 | closed | a contraction closed the lane, and it lies at or above the open count |
-| 2 | sleeper | a thread sleeps on the word with the futex contract |
+| bits | field      | meaning                                                                                           |
+| ---- | ---------- | ------------------------------------------------------------------------------------------------- |
+| 0    | busy       | a pass, a contraction or a growth holds the lane                                                  |
+| 1    | closed     | a contraction closed the lane, and it lies at or above the open count                             |
+| 2    | sleeper    | a thread sleeps on the word with the futex contract                                               |
 | 3 up | generation | one count for each pass end, each close, each release and each takeover, which rolls at the width |
 
 The C defines the fields as `EMBED_TURNSTILE_BUSY_BIT`, `EMBED_TURNSTILE_CLOSED_BIT`, `EMBED_TURNSTILE_SLEEPER_BIT` and `EMBED_TURNSTILE_GENERATION_UNIT`, with the generation shift at 3. Each lane is one `embed_atomic_word`, the atomic word as wide as the machine word. Its alignment is 64 bytes, so that no lane shares a cache line with another:
@@ -234,7 +234,7 @@ Where every open lane was busy, the worker adds one to the queue word and tries 
 
 A growth that lands gives the worker lane $n$ as its pass. A growth that fails backs off (Section 2.5) and tries again. On its way out of the entry, a worker that was in the queue subtracts one from the queue word. The entry ends with a sequentially consistent fence.
 
-A **leave** on lane $k$ is one fetch-add of `EMBED_TURNSTILE_GENERATION_UNIT - EMBED_TURNSTILE_BUSY_BIT`, which clears busy and adds one to the generation in a single indivisible step. Where the old value had the sleeper bit, the leave clears that bit with a fetch-and and wakes every thread asleep on the word. Where $k$ was the top open lane, the leave contracts the manifold. It does so while the queue word reads zero, more than one lane is open and no pass holds the top lane. A contraction claims the top lane with the same fetch-or an entry uses, swaps `top_open_lane` down by one, and closes the lane with a fetch-add of `EMBED_TURNSTILE_GENERATION_UNIT + EMBED_TURNSTILE_CLOSED_BIT`. The chain of contractions after one leave is the *cascade*.
+A **leave** on lane $k$ is one fetch-add of `EMBED_TURNSTILE_GENERATION_UNIT - EMBED_TURNSTILE_BUSY_BIT`, which clears busy and adds one to the generation in a single indivisible step. Where the old value had the sleeper bit, the leave clears that bit with a fetch-and and wakes every thread asleep on the word. Where $k$ was the top open lane, the leave contracts the manifold. It does so while the queue word reads zero, more than one lane is open and no pass holds the top lane. A contraction claims the top lane with the same fetch-or an entry uses, swaps `top_open_lane` down by one, and closes the lane with a fetch-add of `EMBED_TURNSTILE_GENERATION_UNIT + EMBED_TURNSTILE_CLOSED_BIT`. The chain of contractions after one leave is the _cascade_.
 
 A **drain** by a writer runs after the writer swaps a published pointer. It issues a sequentially consistent fence, reads the open count, and reads each open lane once into a snapshot. Then it waits on each lane whose snapshot has busy set and closed clear. The wait goes on until busy reads clear or the generation differs from the snapshot.
 
@@ -454,7 +454,7 @@ Six CBMC harnesses state theorems of the Lean proofs on the C functions: the sta
 
 ### 3.8 Coarse-grained refinement
 
-Every theorem of Sections 3.1 to 3.6 makes its claim over steps that are atomic operations of the C. They are a fetch-or, a fetch-add, a compare-and-swap, and a load after a fence. The consumer of the turnstile does not reason at that grain. It reasons at the grain of a *pass*: an entry, some work, a leave. Theorem 3.3 and `drain_lane_complete` together say that a drain ends with every pass of its fence at its end. That is the one fact a consumer needs: the step "enter, work, leave" is indivisible with respect to the drain.
+Every theorem of Sections 3.1 to 3.6 makes its claim over steps that are atomic operations of the C. They are a fetch-or, a fetch-add, a compare-and-swap, and a load after a fence. The consumer of the turnstile does not reason at that grain. It reasons at the grain of a _pass_: an entry, some work, a leave. Theorem 3.3 and `drain_lane_complete` together say that a drain ends with every pass of its fence at its end. That is the one fact a consumer needs: the step "enter, work, leave" is indivisible with respect to the drain.
 
 A consumer therefore takes the pass as its smallest transition. It proves its own invariants by induction over sequences of passes and drains, and it gets the turnstile's proof when it imports it. Section 4 shows a consumer that does exactly this.
 
