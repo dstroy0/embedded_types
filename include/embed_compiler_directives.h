@@ -702,13 +702,16 @@ EMBED_STATIC_ASSERT((EMBED_TARGET == EMBED_TARGET_HOST) || (EMBED_TARGET == EMBE
  *
  * @param[in] type_ The type of the object.
  * @param[in] name_ The name that callers read and that a program defines.
- * @note MinGW GCC does not read a weak object correctly. At -O2 it folds the default into the
- *       read, or it reads a wrong address. So under MinGW the object is a common symbol. The
- *       linker gives the common symbol zero, and a definition in another unit replaces it.
+ * @note GCC does not read a weak const object correctly. At -O2 it folds the default into each
+ *       read that comes after the definition in its unit, on every target, and g++ does the same.
+ *       MinGW GCC can also read a wrong address. So under GCC the object of C is a common symbol.
+ *       The linker gives the common symbol zero, and a definition in another unit replaces it.
+ *       C++ has no common symbol, so a unit of C++ that reads the object takes its default from a
+ *       unit of C.
  * @note On other compilers the object is a weak default, as EMBED_WEAK_DEFAULT and EMBED_WEAK give.
  * @warning A common symbol has no initializer. The default can only be zero.
  */
-#if defined(__MINGW32__) && !defined(__cplusplus) && EMBED_HAS_ATTRIBUTE(common)
+#if defined(__GNUC__) && !defined(__clang__) && !defined(__cplusplus) && EMBED_HAS_ATTRIBUTE(common)
 #define EMBED_WEAK_ZERO(type_, name_) __attribute__((common)) type_ name_;
 #else
 #define EMBED_WEAK_ZERO(type_, name_) EMBED_WEAK_DEFAULT(name_) EMBED_WEAK type_ EMBED_WEAK_NAME(name_) = 0;

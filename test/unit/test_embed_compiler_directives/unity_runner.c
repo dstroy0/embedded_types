@@ -18,6 +18,7 @@ extern void test_the_alignment_attribute_raises_and_lowers(void);
 extern void test_a_raw_word_reads_from_an_odd_address(void);
 extern void test_the_diagnostic_bracket_bounds_a_suppression(void);
 extern void test_the_weak_default_links_as_itself(void);
+extern void test_a_weak_zero_reads_the_definition_that_replaces_it(void);
 extern void test_the_declaration_guards_leave_a_c_declaration_intact(void);
 extern void test_an_unreferenced_marked_definition_compiles_quietly(void);
 
@@ -80,7 +81,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 /*=======MAIN=====*/
 int main(void)
 {
-  UnityBegin("D:/git_project/repos/owned/public/embedded_types/test/unit/test_embed_compiler_directives\\test_embed_compiler_directives.c");
+  UnityBegin("/home/dstroy0/orior/includes/embedded_types/test/unit/test_embed_compiler_directives/test_embed_compiler_directives.c");
   run_test(test_every_feature_gate_carries_a_value_of_zero_or_one, "test_every_feature_gate_carries_a_value_of_zero_or_one", 224);
   run_test(test_the_static_assertion_compiles_at_file_and_block_scope, "test_the_static_assertion_compiles_at_file_and_block_scope", 241);
   run_test(test_the_feature_tests_evaluate_to_zero_for_an_unknown_name, "test_the_feature_tests_evaluate_to_zero_for_an_unknown_name", 257);
@@ -91,8 +92,9 @@ int main(void)
   run_test(test_a_raw_word_reads_from_an_odd_address, "test_a_raw_word_reads_from_an_odd_address", 352);
   run_test(test_the_diagnostic_bracket_bounds_a_suppression, "test_the_diagnostic_bracket_bounds_a_suppression", 382);
   run_test(test_the_weak_default_links_as_itself, "test_the_weak_default_links_as_itself", 406);
-  run_test(test_the_declaration_guards_leave_a_c_declaration_intact, "test_the_declaration_guards_leave_a_c_declaration_intact", 417);
-  run_test(test_an_unreferenced_marked_definition_compiles_quietly, "test_an_unreferenced_marked_definition_compiles_quietly", 429);
+  run_test(test_a_weak_zero_reads_the_definition_that_replaces_it, "test_a_weak_zero_reads_the_definition_that_replaces_it", 437);
+  run_test(test_the_declaration_guards_leave_a_c_declaration_intact, "test_the_declaration_guards_leave_a_c_declaration_intact", 449);
+  run_test(test_an_unreferenced_marked_definition_compiles_quietly, "test_an_unreferenced_marked_definition_compiles_quietly", 461);
 
   return UNITY_END();
 }

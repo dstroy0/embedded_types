@@ -409,6 +409,38 @@ void test_the_weak_default_links_as_itself(void)
 }
 
 /**
+ * @brief The definition that replaces the weak zero of weak_zero_read.c.
+ */
+const uint64_t weak_zero_replaced = 9u;
+
+/**
+ * @brief Reads weak_zero_replaced in weak_zero_read.c.
+ *
+ * @return The value that the read there sees.
+ */
+uint64_t weak_zero_replaced_read(void);
+
+/**
+ * @brief Reads weak_zero_alone in weak_zero_read.c.
+ *
+ * @return The value that the read there sees.
+ */
+uint64_t weak_zero_alone_read(void);
+
+/**
+ * @brief Checks that a weak zero reads the definition that replaces it, and reads 0 where none
+ *        does.
+ *
+ * @note weak_zero_read.c reads each object at -O2, after its definition. There GCC folds a weak
+ *       const default into the read, and the replaced object would read 0.
+ */
+void test_a_weak_zero_reads_the_definition_that_replaces_it(void)
+{
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(9u, weak_zero_replaced_read(), "the read reached the replacing definition");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0u, weak_zero_alone_read(), "the read of no definition is the default");
+}
+
+/**
  * @brief Checks that the linkage guards leave a C declaration reachable.
  *
  * @note The call below reaches this definition through the declaration between the guards. A
