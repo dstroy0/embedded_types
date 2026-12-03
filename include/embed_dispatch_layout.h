@@ -712,6 +712,52 @@ EMBED_BEGIN_DECLS
     selected_
 
 /**
+ * @brief Applies macro_ to one argument, one line for each count of arguments up to twenty-four.
+ *
+ * @param[in] macro_          The function-like macro that takes one argument.
+ * @param[in] first_argument_ The first argument. Each line applies macro_ to it, and passes the rest to the line one
+ *                            count below.
+ * @param[in] ...             The rest of the arguments.
+ * @note EMBED_FOR_EACH selects the line through EMBED_NARG, and so the family stops at twenty-four, as EMBED_NARG
+ *       does.
+ */
+#define EMBED_FOR_EACH_1(macro_, first_argument_) macro_(first_argument_)
+#define EMBED_FOR_EACH_2(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_1(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_3(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_2(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_4(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_3(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_5(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_4(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_6(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_5(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_7(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_6(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_8(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_7(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_9(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_8(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_10(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_9(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_11(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_10(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_12(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_11(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_13(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_12(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_14(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_13(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_15(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_14(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_16(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_15(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_17(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_16(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_18(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_17(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_19(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_18(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_20(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_19(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_21(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_20(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_22(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_21(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_23(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_22(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_24(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_23(macro_, __VA_ARGS__)
+
+/**
+ * @brief Expands to macro_ applied to each argument, with a comma between two of them.
+ *
+ * @param[in] macro_ The function-like macro that takes one argument.
+ * @param[in] ...    One to twenty-four arguments.
+ * @note The list goes into a braced initializer or an argument list as it is. Each argument appears once, and so an
+ *       argument with a side effect has the effect one time, where macro_ evaluates it one time.
+ * @warning MSVC counts __VA_ARGS__ as the standard does only under /Zc:preprocessor, as EMBED_TABLE_LAYOUT notes.
+ */
+#define EMBED_FOR_EACH(macro_, ...) EMBED_CAT(EMBED_FOR_EACH_, EMBED_NARG(__VA_ARGS__))(macro_, __VA_ARGS__)
+
+/**
  * @brief Expands to entry_(&(ArgsType_){__VA_ARGS__}).
  *
  * @param[in] entry_    Function called with the address of the literal.

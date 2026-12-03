@@ -812,6 +812,58 @@ Expands to its twenty-fifth argument.
 
 > **Note:** [`EMBED_NARG`](#EMBED_NARG) appends the constants 24 down to 0 after the caller's list. The caller's arguments push those constants to the right. Whichever one lands twenty-fifth is how many arguments the caller passed.
 
+### `EMBED_FOR_EACH_1` { #EMBED_FOR_EACH_1 }
+
+```c
+#define EMBED_FOR_EACH_1(macro_, first_argument_) macro_(first_argument_)
+#define EMBED_FOR_EACH_2(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_1(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_3(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_2(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_4(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_3(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_5(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_4(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_6(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_5(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_7(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_6(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_8(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_7(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_9(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_8(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_10(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_9(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_11(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_10(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_12(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_11(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_13(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_12(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_14(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_13(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_15(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_14(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_16(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_15(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_17(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_16(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_18(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_17(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_19(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_18(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_20(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_19(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_21(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_20(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_22(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_21(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_23(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_22(macro_, __VA_ARGS__)
+#define EMBED_FOR_EACH_24(macro_, first_argument_, ...) macro_(first_argument_), EMBED_FOR_EACH_23(macro_, __VA_ARGS__)
+```
+
+Applies `macro_` to one argument, one line for each count of arguments up to twenty-four.
+
+- `[in]`: `macro_` The function-like macro that takes one argument.
+- `[in]`: `first_argument_` The first argument. Each line applies `macro_` to it, and passes the rest to the line one count below.
+- `[in]`: ... The rest of the arguments.
+
+> **Note:** [`EMBED_FOR_EACH`](#EMBED_FOR_EACH) selects the line through [`EMBED_NARG`](#EMBED_NARG), and so the family stops at twenty-four, as [`EMBED_NARG`](#EMBED_NARG) does.
+
+### `EMBED_FOR_EACH` { #EMBED_FOR_EACH }
+
+```c
+#define EMBED_FOR_EACH(macro_, ...) EMBED_CAT(EMBED_FOR_EACH_, EMBED_NARG(__VA_ARGS__))(macro_, __VA_ARGS__)
+```
+
+Expands to `macro_` applied to each argument, with a comma between two of them.
+
+- `[in]`: `macro_` The function-like macro that takes one argument.
+- `[in]`: ... One to twenty-four arguments.
+
+> **Note:** The list goes into a braced initializer or an argument list as it is. Each argument appears once, and so an argument with a side effect has the effect one time, where `macro_` evaluates it one time.
+
+> _**Warning:**_ MSVC counts `__VA_ARGS__` as the standard does only under /Zc:preprocessor, as [`EMBED_TABLE_LAYOUT`](#EMBED_TABLE_LAYOUT) notes.
+
 ### `EMBED_CALL` { #EMBED_CALL }
 
 ```c
