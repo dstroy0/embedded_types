@@ -626,6 +626,19 @@ EMBED_STATIC_ASSERT((EMBED_TARGET == EMBED_TARGET_HOST) || (EMBED_TARGET == EMBE
 #endif
 
 /**
+ * @brief Expands to `extern "C"` where the compiler defines __cplusplus, and to `extern` in C.
+ *
+ * @note It starts a declaration of an object that is not a definition. A declaration directly in a linkage
+ *       specification of C++ has the extern specifier, so `extern "C"` alone declares the object.
+ * @note Both arms define this macro.
+ */
+#if defined(__cplusplus)
+#define EMBED_EXTERN_LINKAGE extern "C"
+#else
+#define EMBED_EXTERN_LINKAGE extern
+#endif
+
+/**
  * @brief Expands to `__attribute__((weak))` where `EMBED_HAS_ATTRIBUTE(weak)` is not zero, with EMBED_WEAK_LINKAGE
  *        ahead of it on each arm.
  *
@@ -709,12 +722,17 @@ EMBED_STATIC_ASSERT((EMBED_TARGET == EMBED_TARGET_HOST) || (EMBED_TARGET == EMBE
  *       C++ has no common symbol, so a unit of C++ that reads the object takes its default from a
  *       unit of C.
  * @note On other compilers the object is a weak default, as EMBED_WEAK_DEFAULT and EMBED_WEAK give.
+ * @note On other compilers a declaration of name_ comes before the default. Under MSVC and in the device pass of
+ *       nvcc, the default has the name of EMBED_WEAK_NAME. The declaration then lets the unit read name_.
  * @warning A common symbol has no initializer. The default can only be zero.
  */
 #if defined(__GNUC__) && !defined(__clang__) && !defined(__cplusplus) && EMBED_HAS_ATTRIBUTE(common)
 #define EMBED_WEAK_ZERO(type_, name_) __attribute__((common)) type_ name_;
 #else
-#define EMBED_WEAK_ZERO(type_, name_) EMBED_WEAK_DEFAULT(name_) EMBED_WEAK type_ EMBED_WEAK_NAME(name_) = 0;
+#define EMBED_WEAK_ZERO(type_, name_)                                                                                  \
+    EMBED_WEAK_DEFAULT(name_)                                                                                          \
+    EMBED_EXTERN_LINKAGE type_ name_;                                                                                  \
+    EMBED_WEAK type_ EMBED_WEAK_NAME(name_) = 0;
 #endif
 
 /**

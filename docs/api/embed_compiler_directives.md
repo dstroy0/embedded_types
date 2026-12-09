@@ -689,6 +689,22 @@ Expands to `extern "C"` where the compiler defines `__cplusplus`, and to nothing
 
 > **Note:** Both arms define this macro.
 
+### `EMBED_EXTERN_LINKAGE` { #EMBED_EXTERN_LINKAGE }
+
+```c
+#if defined(__cplusplus)
+#define EMBED_EXTERN_LINKAGE extern "C"
+#else
+#define EMBED_EXTERN_LINKAGE extern
+#endif
+```
+
+Expands to `extern "C"` where the compiler defines `__cplusplus`, and to `extern` in C.
+
+> **Note:** It starts a declaration of an object that is not a definition. A declaration directly in a linkage specification of C++ has the extern specifier, so `extern "C"` alone declares the object.
+
+> **Note:** Both arms define this macro.
+
 ### `EMBED_WEAK` { #EMBED_WEAK }
 
 ```c
@@ -765,7 +781,10 @@ Emits the alternate name of the linker for a weak default under MSVC without the
 #if defined(__GNUC__) && !defined(__clang__) && !defined(__cplusplus) && EMBED_HAS_ATTRIBUTE(common)
 #define EMBED_WEAK_ZERO(type_, name_) __attribute__((common)) type_ name_;
 #else
-#define EMBED_WEAK_ZERO(type_, name_) EMBED_WEAK_DEFAULT(name_) EMBED_WEAK type_ EMBED_WEAK_NAME(name_) = 0;
+#define EMBED_WEAK_ZERO(type_, name_) \
+    EMBED_WEAK_DEFAULT(name_) \
+    EMBED_EXTERN_LINKAGE type_ name_; \
+    EMBED_WEAK type_ EMBED_WEAK_NAME(name_) = 0;
 #endif
 ```
 
@@ -777,6 +796,8 @@ Defines an object of C that has zero as its default, and that a definition in an
 > **Note:** GCC does not read a weak const object correctly. At -O2 it folds the default into each read that comes after the definition in its unit, on every target, and g++ does the same. MinGW GCC can also read a wrong address. So under GCC the object of C is a common symbol. The linker gives the common symbol zero, and a definition in another unit replaces it. C++ has no common symbol, so a unit of C++ that reads the object takes its default from a unit of C.
 
 > **Note:** On other compilers the object is a weak default, as [`EMBED_WEAK_DEFAULT`](#EMBED_WEAK_DEFAULT) and [`EMBED_WEAK`](#EMBED_WEAK) give.
+
+> **Note:** On other compilers a declaration of `name_` comes before the default. Under MSVC and in the device pass of nvcc, the default has the name of [`EMBED_WEAK_NAME`](#EMBED_WEAK_NAME). The declaration then lets the unit read `name_`.
 
 > _**Warning:**_ A common symbol has no initializer. The default can only be zero.
 
