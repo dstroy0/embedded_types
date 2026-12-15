@@ -6,9 +6,10 @@ import Std.Tactic.BVDecide
 `include/embed_atomic.h` builds three operations from the primitives of each arm. Each theorem holds one of them at
 32 and at 64 bits.
 
-- `cas_contract_32` and `cas_contract_64`. `embed_atomic_cas_u32` and `embed_atomic_cas_u64` of arms 1 and 4 swap
-  where the word holds `*expected`. They answer whether they swapped, and leave in `*expected` the word that they
-  found. This is the contract of the C11 compare-exchange that arms 2 and 3 call.
+- `cas`. The compare-and-swap of each width swaps where the word holds `*expected`. It answers whether it swapped,
+  and leaves in `*expected` the word that it found. This is the contract of the C11 compare-exchange. The CBMC
+  harness `test/prove/atomic_prove.c` checks it on `swap_if` of each width. The match arm of `harness.py prove`
+  compares `cas` with `swap_if` on 2000 inputs of each width.
 
 - `sub_by_add_32` and `sub_by_add_64`. `fetch_sub` adds the two's complement, and that add is the subtract.
 
@@ -23,21 +24,6 @@ word is the expected one. The result is the word after, `*expected` after, and t
 def cas {w : Nat} (word expected value : BitVec w) : BitVec w × BitVec w × Bool :=
   let found := word
   ((if found = expected then value else word), found, decide (found = expected))
-
-theorem cas_contract {w : Nat} (word expected value : BitVec w) :
-    let r := cas word expected value
-    (r.2.2 = true ↔ word = expected) ∧ r.2.1 = word ∧ r.1 = (if word = expected then value else word) := by
-  simp [cas]
-
-theorem cas_contract_32 (word expected value : BitVec 32) :
-    let r := cas word expected value
-    (r.2.2 = true ↔ word = expected) ∧ r.2.1 = word ∧ r.1 = (if word = expected then value else word) :=
-  cas_contract word expected value
-
-theorem cas_contract_64 (word expected value : BitVec 64) :
-    let r := cas word expected value
-    (r.2.2 = true ↔ word = expected) ∧ r.2.1 = word ∧ r.1 = (if word = expected then value else word) :=
-  cas_contract word expected value
 
 /-- `fetch_sub` adds `0u - value`, and the sum is the difference. Each one wraps at the width. -/
 theorem sub_by_add_32 (x v : BitVec 32) : x + (0 - v) = x - v := by bv_decide

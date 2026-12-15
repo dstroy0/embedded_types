@@ -12,6 +12,10 @@ The lane words are the states of `Manifold/Drain.lean`. Each step on a lane is a
 apply to each lane here. The check of a job pointer is the check of `Flags.lean`, and a pop records whether the
 pointer passed it.
 
+This file has no growth and no contraction. `Manifold/Compose.lean` holds a state of this file in the state of the
+whole turnstile, and each of its steps is a step of this file or keeps that state (`Compose.reach_ring`). So the
+theorems of this file hold in the model with the growths, the contractions and the sleeps.
+
 The steps:
 
 - `enter`. An idle worker takes a free lane. The lane word takes the entry step of the drain model.
@@ -51,6 +55,11 @@ The theorems:
 
 - `popped_never_pushed_again`. A ticket that a pop took is never granted or pushed again. So a pop takes the job of
   each ticket once at max.
+
+- `popped_ticket_never_granted_again`. The counter of this model counts the grants, and has no bound. The word of
+  the C holds only the ticket, the count modulo 2^bits, so the ticket wraps. This theorem states the property above
+  on the ticket of the word. It needs two hypotheses: each live stamp is one of the last 2^bits grants, and fewer
+  than 2^bits grants follow the pop. Those are the bounds that the wrap puts on the C.
 
 - `pop_reachable`. The steps reach a popped slot from rest, so the theorems on popped slots hold of reachable
   states.
@@ -114,9 +123,9 @@ structure State where
   slot : Nat → SlotState
   next : Nat
 
-/-- The lane word at rest: free, not closed, no holder, no pass ended. -/
-def laneRest : Manifold.Drain.State :=
-  { busy := false, closed := false, generation := 0, holder := none, ended := fun _ => false }
+/-- The lane word of `bits` bits at rest: free, not closed, no holder, no pass ended. -/
+def laneRest (bits : Nat) : Manifold.Drain.State :=
+  { width := bits, busy := false, closed := false, generation := 0, holder := none, ended := fun _ => false }
 
 /-- The lane word after an entry by worker w. -/
 def laneEntered (l : Manifold.Drain.State) (w : Nat) : Manifold.Drain.State :=
@@ -124,7 +133,7 @@ def laneEntered (l : Manifold.Drain.State) (w : Nat) : Manifold.Drain.State :=
 
 /-- The lane word after the leave of worker w. -/
 def laneLeft (l : Manifold.Drain.State) (w : Nat) : Manifold.Drain.State :=
-  { l with busy := false, generation := l.generation + 1, holder := none,
+  { l with busy := false, generation := Manifold.LaneWord.counted l.generation, holder := none,
            ended := fun q => if q = w then true else l.ended q }
 
 def State.setLane (s : State) (at_ : Nat) (v : Manifold.Drain.State) : State :=
@@ -173,12 +182,58 @@ inductive Step (n : Nat) : State → State → Prop where
   | free {s : State} (w l : Nat) (hw : s.worker w = .dead l) :
       Step n s ((s.setLane l (laneLeft (s.lane l) w)).setWorker w .gone)
 
-/-- The state at rest: every lane free, every worker idle, every slot empty, and the counter at 0. -/
-def rest : State := { lane := fun _ => laneRest, worker := fun _ => .idle, slot := fun _ => .empty, next := 0 }
+/-- The steps of a pass and of the kill: the grant, the push, the pop, the replay, the release and the kill. Each is
+a `Step`, by `PassStep.step`, and none changes a lane word. `Manifold/Compose.lean` takes these steps as they are,
+and takes the entry, the leave and the free from its own steps of the turnstile. -/
+inductive PassStep : State → State → Prop where
+  | grant {s : State} (w l at_ : Nat) (hw : s.worker w = .inPass l)
+      (hs : s.slot at_ = .empty ∨ ∃ st l' r, s.slot at_ = .released st l' r) :
+      PassStep s { s.setSlot at_ (.granted s.next) with next := s.next + 1 }
+  | push {s : State} (w l at_ stamp : Nat) (intact : Bool) (hw : s.worker w = .inPass l)
+      (hs : s.slot at_ = .granted stamp) :
+      PassStep s (s.setSlot at_ (.pushed stamp intact))
+  | pop {s : State} (w l at_ stamp : Nat) (intact : Bool) (hw : s.worker w = .inPass l)
+      (hs : s.slot at_ = .pushed stamp intact) :
+      PassStep s (s.setSlot at_ (.popped stamp l intact))
+  | replay {s : State} (w l at_ stamp l' : Nat) (ran : Bool) (hw : s.worker w = .inPass l)
+      (hs : s.slot at_ = .popped stamp l' ran) :
+      PassStep s (s.setSlot at_ (.replayed stamp l' ran))
+  | release {s : State} (at_ stamp l : Nat) (ran : Bool)
+      (hs : s.slot at_ = .popped stamp l ran ∨ s.slot at_ = .replayed stamp l ran) :
+      PassStep s (s.setSlot at_ (.released stamp l ran))
+  | kill {s : State} (w l : Nat) (hw : s.worker w = .inPass l) : PassStep s (s.setWorker w (.dead l))
 
-/-- The states that the steps of n lanes reach from rest. -/
+theorem PassStep.step {n : Nat} {s t : State} (st : PassStep s t) : Step n s t := by
+  cases st with
+  | grant w l at_ hw hs => exact .grant w l at_ hw hs
+  | push w l at_ stamp intact hw hs => exact .push w l at_ stamp intact hw hs
+  | pop w l at_ stamp intact hw hs => exact .pop w l at_ stamp intact hw hs
+  | replay w l at_ stamp l' ran hw hs => exact .replay w l at_ stamp l' ran hw hs
+  | release at_ stamp l ran hs => exact .release at_ stamp l ran hs
+  | kill w l hw => exact .kill w l hw
+
+/-- A step of a pass or a kill changes no lane word. -/
+theorem PassStep.lane {s t : State} (st : PassStep s t) : t.lane = s.lane := by
+  cases st <;> rfl
+
+/-- A step of a pass or a kill changes a worker only from a pass on a lane to dead on that lane. -/
+theorem PassStep.worker {s t : State} (st : PassStep s t) (q : Nat) :
+    t.worker q = s.worker q ∨ ∃ l, s.worker q = .inPass l ∧ t.worker q = .dead l := by
+  cases st with
+  | kill w l hw =>
+    by_cases e : q = w
+    · subst e; exact Or.inr ⟨l, hw, by simp [State.setWorker]⟩
+    · exact Or.inl (by simp [State.setWorker, e])
+  | _ => exact Or.inl rfl
+
+/-- The state at rest, with lane words of `bits` bits: every lane free, every worker idle, every slot empty, and the
+counter at 0. -/
+def rest (bits : Nat) : State :=
+  { lane := fun _ => laneRest bits, worker := fun _ => .idle, slot := fun _ => .empty, next := 0 }
+
+/-- The states that the steps of n lanes reach from rest, at each width of the lane word. -/
 inductive Reach (n : Nat) : State → Prop where
-  | rest : Reach n rest
+  | rest (bits : Nat) : Reach n (rest bits)
   | step {s t : State} : Reach n s → Step n s t → Reach n t
 
 /-! ## The invariant -/
@@ -193,7 +248,7 @@ structure Inv (s : State) : Prop where
   busy : ∀ l, (s.lane l).busy = true → (s.lane l).holder ≠ none
   lane : ∀ l, Manifold.Drain.Inv (s.lane l)
 
-theorem rest_inv : Inv rest where
+theorem rest_inv (bits : Nat) : Inv (rest bits) where
   holds := by intro w l h; rcases h with h | h <;> simp [rest] at h
   holder := by intro l w h; simp [rest, laneRest] at h
   busy := by intro l h; simp [rest, laneRest] at h
@@ -366,7 +421,7 @@ theorem step_inv {n : Nat} {s t : State} (i : Inv s) (st : Step n s t) : Inv t :
 
 theorem reach_inv {n : Nat} {s : State} (r : Reach n s) : Inv s := by
   induction r with
-  | rest => exact rest_inv
+  | rest bits => exact rest_inv bits
   | step _ st ih => exact step_inv ih st
 
 /-! ## The lane count -/
@@ -374,7 +429,7 @@ theorem reach_inv {n : Nat} {s : State} (r : Reach n s) : Inv s := by
 /-- Each lane that a worker holds, in a pass or dead, is below the lane count n. -/
 def Below (n : Nat) (s : State) : Prop := ∀ w l, (s.worker w = .inPass l ∨ s.worker w = .dead l) → l < n
 
-theorem rest_below (n : Nat) : Below n rest := by
+theorem rest_below (n bits : Nat) : Below n (rest bits) := by
   intro w l h
   rcases h with h | h <;> simp [rest] at h
 
@@ -434,7 +489,7 @@ theorem step_below {n : Nat} {s t : State} (b : Below n s) (st : Step n s t) : B
 
 theorem reach_below {n : Nat} {s : State} (r : Reach n s) : Below n s := by
   induction r with
-  | rest => exact rest_below n
+  | rest bits => exact rest_below n bits
   | step _ st ih => exact step_below ih st
 
 /-- In each state that the steps of n lanes reach, each busy lane is below n. So each lane that a drain reads over
@@ -564,8 +619,8 @@ theorem popped_lane_was_held {n : Nat} {s t : State} (r : Reach n s) (st : Step 
 /-- A pop that the steps reach from rest. On one lane, worker 0 enters lane 0, grants slot 0 the ticket 0, pushes
 a job that passes its check, and pops it. So the theorems on popped slots hold of states that the steps reach. -/
 theorem pop_reachable : ∃ s, Reach 1 s ∧ s.slot 0 = .popped 0 0 true := by
-  let s1 := (rest.setLane 0 (laneEntered (rest.lane 0) 0)).setWorker 0 (.inPass 0)
-  have r1 : Reach 1 s1 := .step .rest (.enter 0 0 (by decide) rfl rfl rfl)
+  let s1 := ((rest 64).setLane 0 (laneEntered ((rest 64).lane 0) 0)).setWorker 0 (.inPass 0)
+  have r1 : Reach 1 s1 := .step (.rest 64) (.enter 0 0 (by decide) rfl rfl rfl)
   let s2 : State := { s1.setSlot 0 (.granted s1.next) with next := s1.next + 1 }
   have r2 : Reach 1 s2 := .step r1 (.grant 0 0 0 rfl (Or.inl rfl))
   let s3 := s2.setSlot 0 (.pushed 0 true)
@@ -582,7 +637,7 @@ structure SlotInv (s : State) : Prop where
   below : ∀ a st, (s.slot a).stampOf = some st → st < s.next
   apart : ∀ a b st, (s.slot a).stampOf = some st → (s.slot b).stampOf = some st → a = b
 
-theorem rest_slotInv : SlotInv rest :=
+theorem rest_slotInv (bits : Nat) : SlotInv (rest bits) :=
   ⟨fun _ _ h => by simp [rest, SlotState.stampOf] at h, fun _ _ _ h => by simp [rest, SlotState.stampOf] at h⟩
 
 /-- A step that leaves the stamp of each slot and the counter as they were keeps the invariant of the slots. -/
@@ -652,7 +707,7 @@ counter, no two slots hold one, and each grant takes the counter. This is the pa
 of each ticket once, as a theorem for a grantor that counts. -/
 theorem grant_once {n : Nat} {s : State} (r : Reach n s) : SlotInv s := by
   induction r with
-  | rest => exact rest_slotInv
+  | rest bits => exact rest_slotInv bits
   | step _ st ih => exact step_slotInv ih st
 
 /-- The states that follow a state through zero or more steps. -/
@@ -697,6 +752,60 @@ theorem popped_never_pushed_again {n : Nat} {s u : State} (r : Reach n s) (a sta
       · rw [h] at hb; cases hb
       · rw [h] at hb; cases hb
       · rw [h] at hb; cases hb
+
+/-! ## The ticket of the word -/
+
+/-- The ticket field of the C for the grant of number `g`: the residue of `g` modulo 2^bits. The counter `next` of
+this model counts the grants, and the word of the C holds only this residue. -/
+def ticketOf (bits g : Nat) : Nat := g % 2 ^ bits
+
+/-- A state that follows a reachable state is reachable. -/
+theorem reach_follows {n : Nat} {s u : State} (r : Reach n s) (f : Follows n s u) : Reach n u := by
+  induction f with
+  | refl => exact r
+  | step _ st ih => exact .step ih st
+
+/-- Two grant numbers with one ticket and less than 2^bits apart are one grant number. -/
+theorem ticket_apart (bits g h : Nat) (he : ticketOf bits g = ticketOf bits h) (hg : g < h + 2 ^ bits)
+    (hh : h < g + 2 ^ bits) : g = h := by
+  simp only [ticketOf] at he
+  have hg' := Nat.div_add_mod g (2 ^ bits)
+  have hh' := Nat.div_add_mod h (2 ^ bits)
+  have hq : g / 2 ^ bits = h / 2 ^ bits := by
+    rcases Nat.lt_trichotomy (g / 2 ^ bits) (h / 2 ^ bits) with hl | hl | hl
+    · have : 2 ^ bits * (g / 2 ^ bits + 1) ≤ 2 ^ bits * (h / 2 ^ bits) := Nat.mul_le_mul_left _ hl
+      rw [Nat.mul_add, Nat.mul_one] at this
+      omega
+    · exact hl
+    · have : 2 ^ bits * (h / 2 ^ bits + 1) ≤ 2 ^ bits * (g / 2 ^ bits) := Nat.mul_le_mul_left _ hl
+      rw [Nat.mul_add, Nat.mul_one] at this
+      omega
+  rw [← hg', ← hh', hq, he]
+
+/-- The ticket of a pop, in the word of the C, is never granted or pushed again while fewer than 2^bits grants
+follow it. The hypothesis `window` states that each stamp that a slot of `u` holds is one of the last 2^bits grants.
+The hypothesis `young` states that fewer than 2^bits grants follow the popped ticket. These two are where the wrap
+of the ticket enters. The epoch of the C extends the second one from a count of grants to a time. -/
+theorem popped_ticket_never_granted_again {n : Nat} {s u : State} (bits : Nat) (r : Reach n s) (a stamp l : Nat)
+    (ran : Bool)
+    (hs : s.slot a = .popped stamp l ran ∨ s.slot a = .replayed stamp l ran ∨ s.slot a = .released stamp l ran)
+    (f : Follows n s u) (window : ∀ b g, (u.slot b).stampOf = some g → u.next < g + 2 ^ bits + 1)
+    (young : u.next < stamp + 2 ^ bits + 1) :
+    ∀ b g, (u.slot b = .granted g ∨ ∃ intact, u.slot b = .pushed g intact) →
+      ticketOf bits g ≠ ticketOf bits stamp := by
+  intro b g hb he
+  obtain ⟨hlt, hno⟩ := popped_never_pushed_again r a stamp l ran hs f
+  have hst : (u.slot b).stampOf = some g := by
+    rcases hb with h | ⟨_, h⟩ <;> rw [h] <;> rfl
+  have hgl := (grant_once (reach_follows r f)).below b g hst
+  have hw := window b g hst
+  have hne : g ≠ stamp := by
+    intro hgs
+    subst hgs
+    rcases hb with h | ⟨intact, h⟩
+    · exact (hno b).1 h
+    · exact (hno b).2 intact h
+  exact hne (ticket_apart bits g stamp he (by omega) (by omega))
 
 /-- The free of a dead worker ends its pass on the lane word. The lane reads free, and the pass of the worker has
 the ended mark. A drain that read the lane held by that worker reads it over. -/

@@ -393,19 +393,26 @@ void test_a_drain_waits_out_a_pass_begun_before_it(void)
 static EmbedTurnstiles s_crowd;
 static embed_atomic_u32 s_crowd_passes = EMBED_ATOMIC_INIT(0u);
 static embed_atomic_u32 s_crowd_lanes_max = EMBED_ATOMIC_INIT(0u);
+static embed_atomic_u32 s_crowd_inside = EMBED_ATOMIC_INIT(0u);
 
-/** @brief Each thread passes through s_crowd for a rest on one start lane, and it records the lanes it saw open. */
+/**
+ * @brief Each thread passes through s_crowd from one start lane, and it records the lanes it saw open.
+ *
+ * @note Each thread holds its pass until all four are inside. So each entry after the first finds every open lane
+ *       busy, and it grows the set. The order of the threads on the host does not change that.
+ */
 static void crowd(void)
 {
     (void)thread_id();
     const unsigned int place = EMBED_CALL(embed_turnstile_table.enter, EmbedTurnstileEnterCfg, .set = &s_crowd,
                                           .address = address_of_lane(0u));
 
+    (void)EMBED_CALL(embed_atomic_u32_table.fetch_add, EmbedAtomicU32FetchAddCfg, .word = &s_crowd_inside, .value = 1u);
+    (void)flag_wait(&s_crowd_inside, 4u);
     // Explicit cast converts the count of open lanes, at max EMBED_TURNSTILE_LANES, to the width of the counter
     (void)EMBED_CALL(embed_atomic_u32_table.raise, EmbedAtomicU32RaiseCfg, .word = &s_crowd_lanes_max,
                      .value = (embed_u32)EMBED_CALL(embed_turnstile_table.open_lane_count,
                                                     EmbedTurnstileOpenLaneCountCfg, .set = &s_crowd));
-    clock_spin(5u);
     (void)EMBED_CALL(embed_atomic_u32_table.fetch_add, EmbedAtomicU32FetchAddCfg, .word = &s_crowd_passes, .value = 1u);
     EMBED_CALL(embed_turnstile_table.leave, EmbedTurnstileLeaveCfg, .set = &s_crowd, .place = place);
 }
@@ -414,7 +421,10 @@ void test_a_crowd_grows_the_set_to_its_pressure_and_no_lane_stays_busy(void)
 {
     EMBED_CALL(embed_atomic_u32_table.store, EmbedAtomicU32StoreCfg, .word = &s_crowd_passes, .value = 0u);
     EMBED_CALL(embed_atomic_u32_table.store, EmbedAtomicU32StoreCfg, .word = &s_crowd_lanes_max, .value = 0u);
+    EMBED_CALL(embed_atomic_u32_table.store, EmbedAtomicU32StoreCfg, .word = &s_crowd_inside, .value = 0u);
     TEST_ASSERT_TRUE_MESSAGE(host_threads_run(crowd, 4u), "every thread started");
+    TEST_ASSERT_EQUAL_UINT32(4u,
+                             EMBED_CALL(embed_atomic_u32_table.load, EmbedAtomicU32LoadCfg, .word = &s_crowd_inside));
     TEST_ASSERT_EQUAL_UINT32(4u,
                              EMBED_CALL(embed_atomic_u32_table.load, EmbedAtomicU32LoadCfg, .word = &s_crowd_passes));
     TEST_ASSERT_TRUE_MESSAGE(

@@ -24,7 +24,9 @@ word holds a time. The clock, the start and each limit are machine words, `embed
   wherever the true time is below 2^w (`elapsed_rolls` and `elapsed_true`).
 
 The hosts take the limit in their own unit: a `timespec` for the futex, microseconds for `__ulock_wait`, and
-milliseconds for `WaitOnAddress`. The theorems at the end bound each conversion.
+milliseconds for `WaitOnAddress`. The CBMC harness `test/prove/host_wait_prove.c` checks each conversion of
+`test/support/host_wait_units.h` on each limit up to 2^30 ns. The harness `test/prove/backoff_prove.c` checks the
+first wait and the ceiling of each target on the C.
 -/
 
 namespace EmbeddedTypes.Manifold.Backoff
@@ -124,17 +126,6 @@ theorem limit_fits (w s k : Nat) (hw : w ∈ words) (hs : s ≤ shiftMost) (hk :
     rcases hw with rfl | rfl | rfl <;> decide
   exact Nat.pow_le_pow_right (by decide) (by simp only [shiftMost] at hs; omega)
 
-/-- The ceiling on a CPU host is 2^30 ns on a word of 32 or 64 bits and 2^15 ns on a word of 16 bits. On a device
-it is 2^20 ns. -/
-theorem ceilings :
-    limitNs shiftMost (kMost 64) = 1073741824 ∧ limitNs shiftMost (kMost 32) = 1073741824 ∧
-      limitNs shiftMost (kMost 16) = 32768 ∧ limitNs 0 (kMost 64) = 1048576 := by
-  decide
-
-/-- The first wait of a backoff waits one unit. -/
-theorem first_wait (s : Nat) : limitNs s 0 = 2 ^ s := by
-  simp [limitNs]
-
 /-! ## The step -/
 
 /-- Inside the first unit, a step makes no call. -/
@@ -158,33 +149,5 @@ theorem elapsed_true (start e : Nat) (he : e < 2 ^ w) :
   have := elapsed_rolls (BitVec.ofNat w start) (BitVec.ofNat w e)
   rw [← BitVec.ofNat_add] at this
   rw [this, BitVec.toNat_ofNat, Nat.mod_eq_of_lt he]
-
-/-! ## The hosts' units -/
-
-/-- The futex's `timespec`: the seconds and the rest. The rest is below one second, the two give back the limit, and
-the seconds are 1 at max. -/
-theorem timespec_fits (ns : Nat) (h : ns ≤ 2 ^ 30) :
-    ns % 1000000000 < 1000000000 ∧ (ns / 1000000000) * 1000000000 + ns % 1000000000 = ns ∧ ns / 1000000000 ≤ 1 := by
-  refine ⟨Nat.mod_lt _ (by decide), ?_, ?_⟩
-  · rw [Nat.mul_comm]
-    exact Nat.div_add_mod ns 1000000000
-  · have : (2 : Nat) ^ 30 = 1073741824 := by decide
-    omega
-
-/-- `__ulock_wait` takes microseconds in 32 bits. The limit in microseconds fits them. The host rounds up in 64 bits,
-and the sum fits them. -/
-theorem microseconds_fit (ns : Nat) (h : ns ≤ 2 ^ 30) : (ns + 999) / 1000 < 2 ^ 32 ∧ ns + 999 < 2 ^ 64 := by
-  have : (2 : Nat) ^ 30 = 1073741824 := by decide
-  have : (2 : Nat) ^ 32 = 4294967296 := by decide
-  have : (2 : Nat) ^ 64 = 18446744073709551616 := by decide
-  omega
-
-/-- `WaitOnAddress` takes milliseconds. The limit rounded up to whole milliseconds is 1074 at max, and a limit of
-one ns or more is one millisecond at least. The host rounds up in 64 bits, and the sum fits them. -/
-theorem milliseconds_fit (ns : Nat) (h : ns ≤ 2 ^ 30) (h1 : 1 ≤ ns) :
-    (ns + 999999) / 1000000 ≤ 1074 ∧ 1 ≤ (ns + 999999) / 1000000 ∧ ns + 999999 < 2 ^ 64 := by
-  have : (2 : Nat) ^ 30 = 1073741824 := by decide
-  have : (2 : Nat) ^ 64 = 18446744073709551616 := by decide
-  omega
 
 end EmbeddedTypes.Manifold.Backoff

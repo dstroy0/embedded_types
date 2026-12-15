@@ -2,7 +2,9 @@ name: Proofs
 
 # The Lean proofs of theory/embedded_types, each CBMC harness of test/prove, and each thread client of test/prove under
 # each memory model of GenMC, through test/harness.py prove. test/prove/prove.py holds the flags and the bounds,
-# and it stops each prover run at its limit of wall clock.
+# and it stops each prover run at its limit of wall clock. The Lean job also compares the values of the C with the
+# Lean definitions on each row of the match arm. The mutants job weakens each fence and order of the C11 arm, and a
+# client of GenMC must fail on each. The PTX job checks the litmus tests of the device arm under the PTX model of Dat3M.
 #
 # One GenMC job runs each memory model, so the five models run side by side. A cache retains the GenMC build between
 # runs, with the hash of the prove tool as its key. An edit to the tool makes a new build, and the tag of GenMC is
@@ -58,6 +60,14 @@ jobs:
             exit 1
           fi
 
+      - name: Install the 32-bit library of GCC
+        # The x86 row of the match compiles with -m32.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-multilib
+
+      - name: The C matches the Lean definitions on each row
+        working-directory: .
+        run: python3 test/harness.py prove --arm match
+
   cbmc:
     name: CBMC
     runs-on: ubuntu-24.04
@@ -109,5 +119,61 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: genmc-${{ matrix.model }}-${{ github.run_id }}
+          path: build/prove-*
+          if-no-files-found: ignore
+
+  mutants:
+    name: GenMC mutants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Retain the GenMC build between runs
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.local/bin/genmc
+            ~/.local/include/genmc
+            ~/.local/lib/genmc
+          key: genmc-${{ runner.os }}-${{ hashFiles('test/prove/prove.py') }}
+
+      - name: A client fails on each mutant
+        # Each mutant removes or weakens one fence or one order of the C11 arm, on a copy of include/.
+        run: python3 test/harness.py prove --arm mutate
+
+      - name: Retain the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mutants-${{ github.run_id }}
+          path: build/prove-*
+          if-no-files-found: ignore
+
+  ptx:
+    name: PTX litmus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Retain the Dat3M build between runs
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/src/dat3m
+            ~/.m2/repository
+          key: dat3m-${{ runner.os }}-${{ hashFiles('test/prove/prove.py') }}
+
+      - name: Each litmus test under the PTX model
+        # The first run on a host installs the JDK and Maven, then builds the tag of Dat3M that
+        # test/prove/prove.py names.
+        run: python3 test/harness.py prove --arm litmus
+
+      - name: Retain the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ptx-${{ github.run_id }}
           path: build/prove-*
           if-no-files-found: ignore

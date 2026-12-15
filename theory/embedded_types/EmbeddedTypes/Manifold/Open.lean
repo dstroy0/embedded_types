@@ -17,6 +17,10 @@ The open count is n, the count of open lanes. The C holds n - 1, the place of th
 
 - Each of these is one atomic operation, and other steps can come between any two of them.
 
+- Each compare-and-swap of the open count compares the value alone. The steps `shut` and `grow` do the same: each
+  tests the count at that step, and no step reads an earlier count. So the theorems hold where the count goes down
+  and back up between the read of a thread and its swap.
+
 - The end of a pass on the top lane contracts again while each step closes a lane: the cascade.
 
 An arrival can read a value of the open count that a later growth or contraction replaces. Each value that it reads

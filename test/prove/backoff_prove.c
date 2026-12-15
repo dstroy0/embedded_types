@@ -13,11 +13,26 @@
  * @author dstroy0 (Douglas Quigg) <dquigg123@gmail.com>
  * @date 2026-11-21
  *
- * @note A harness for CBMC, which harness.py prove runs on each word width of its bound.
+ * @note A harness for CBMC, which harness.py prove runs on each word width and each target of its bound.
  */
 #include "prove.h"
 
 #include "embed_turnstile.h"
+
+/**
+ * @brief The limit of a wait at the max exponent, in ns, as the ceilings of Backoff.lean give it. A CPU host has 2^30
+ *        on a word of 32 or 64 bits and 2^15 on a word of 16 bits. A device and an embedded target have 2^20, and
+ *        2^5 on a word of 16 bits.
+ */
+#if (EMBED_TARGET == EMBED_TARGET_HOST) && (EMBED_WORD_BITS == 16)
+#define PROVE_CEILING_NS 32768u
+#elif EMBED_TARGET == EMBED_TARGET_HOST
+#define PROVE_CEILING_NS 1073741824u
+#elif EMBED_WORD_BITS == 16
+#define PROVE_CEILING_NS 32u
+#else
+#define PROVE_CEILING_NS 1048576u
+#endif
 
 /** @brief The value of the next read of the clock, which the harness sets. */
 static embed_word s_clock_now;
@@ -99,6 +114,8 @@ int main(void)
                      "the wait expects the value with the sleeper bit");
         PROVE_ASSERT(s_wait_nanoseconds == limit_ns, "wait_from_unit: the wait has the limit of the exponent");
         PROVE_ASSERT((exponent != 0u) || (s_wait_nanoseconds == unit_ns), "first_wait: the first wait is one unit");
+        PROVE_ASSERT((exponent != EMBED_TURNSTILE_EXPONENT_MAX) || (s_wait_nanoseconds == PROVE_CEILING_NS),
+                     "ceilings: the wait at the max exponent has the ceiling of the target");
         PROVE_ASSERT(s_wait_nanoseconds < EMBED_WAIT_INFINITE, "limit_below_infinite: no limit reads as no end");
         // Explicit cast widens the limit to 64 bits, which hold 2^30 on each word width
         PROVE_ASSERT((embed_u64)s_wait_nanoseconds <= ((embed_u64)1u << 30u), "limit_fits: each limit fits 2^30 ns");

@@ -17,6 +17,7 @@
 #define _GNU_SOURCE
 #endif
 #include "host_wait.h"
+#include "host_wait_units.h"
 
 #include "embed_turnstile.h"
 
@@ -33,10 +34,10 @@ int embed_word_wait(const EmbedWordWaitCfg *args)
         return EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = args->word) != args->old_value;
     }
     // WaitOnAddress takes whole milliseconds. The limit rounds up, so a wait below one millisecond waits one.
-    // Explicit casts widen the limit for the sum, and narrow the milliseconds, which Backoff.lean bounds at 1074
-    const DWORD timeout_ms = (args->nanoseconds == EMBED_WAIT_INFINITE)
-                                 ? INFINITE
-                                 : (DWORD)(((embed_u64)args->nanoseconds + 999999ULL) / 1000000ULL);
+    const DWORD timeout_ms =
+        (args->nanoseconds == EMBED_WAIT_INFINITE)
+            ? INFINITE
+            : EMBED_CALL(host_wait_milliseconds, HostWaitLimitCfg, .nanoseconds = args->nanoseconds);
 
     (void)WaitOnAddress(&args->word->value, &compare_value, sizeof(compare_value), timeout_ms);
     return EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = args->word) != args->old_value;
@@ -98,28 +99,23 @@ int embed_word_wait(const EmbedWordWaitCfg *args)
     // word of 64 bits. Those bits hold the state bits of the lane word and the low bits of its generation. The sleeper
     // tests the whole word again after the wake. The system call takes the address of an atomic word as a plain
     // pointer. The address goes through uintptr_t, so no cast removes the qualifier.
-    struct timespec span;
-    // Explicit casts narrow the seconds and the nanoseconds of the limit. Backoff.lean bounds the limit at 2^30 ns,
-    // and the nanoseconds are below 10^9, so both fit.
-    span.tv_sec = (time_t)(args->nanoseconds / 1000000000u);
-    span.tv_nsec = (long)(args->nanoseconds % 1000000000u);
+    const struct timespec span = EMBED_CALL(host_wait_timespec, HostWaitLimitCfg, .nanoseconds = args->nanoseconds);
     (void)syscall(SYS_futex, (void *)(uintptr_t)&args->word->value, FUTEX_WAIT_PRIVATE, (unsigned int)args->old_value,
                   (args->nanoseconds == EMBED_WAIT_INFINITE) ? NULL : &span, NULL, 0);
 #elif defined(__APPLE__)
-    // __ulock_wait takes microseconds in 32 bits, 0 for no end. The limit rounds up, and Backoff.lean bounds it
+    // __ulock_wait takes microseconds in 32 bits, 0 for no end. The limit rounds up.
     const uint32_t timeout_us =
-        (args->nanoseconds == EMBED_WAIT_INFINITE) ? 0u : (uint32_t)(((embed_u64)args->nanoseconds + 999ULL) / 1000ULL);
+        (args->nanoseconds == EMBED_WAIT_INFINITE)
+            ? 0u
+            : EMBED_CALL(host_wait_microseconds, HostWaitLimitCfg, .nanoseconds = args->nanoseconds);
     (void)__ulock_wait((sizeof(args->old_value) == 8u ? HOST_ULOCK_COMPARE_AND_WAIT64 : HOST_ULOCK_COMPARE_AND_WAIT) |
                            HOST_ULOCK_NO_ERRNO,
                        (void *)(uintptr_t)&args->word->value, (uint64_t)args->old_value, timeout_us);
 #else
     // A host with no address wait sleeps the limit, or one millisecond for no end, and the caller tests again
     const embed_u64 sleep_ns = (args->nanoseconds == EMBED_WAIT_INFINITE) ? 1000000ULL : (embed_u64)args->nanoseconds;
-    struct timespec span;
-    // Explicit casts narrow the seconds and the nanoseconds of the sleep. Backoff.lean bounds the limit at 2^30 ns,
-    // and the nanoseconds are below 10^9, so both fit.
-    span.tv_sec = (time_t)(sleep_ns / 1000000000u);
-    span.tv_nsec = (long)(sleep_ns % 1000000000u);
+    const struct timespec span = EMBED_CALL(host_wait_timespec, HostWaitLimitCfg, .nanoseconds = sleep_ns);
+
     if (EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = args->word) == args->old_value)
     {
         (void)nanosleep(&span, NULL);

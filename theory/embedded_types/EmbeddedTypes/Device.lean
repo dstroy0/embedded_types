@@ -19,19 +19,18 @@ The device primitives are functions from the word to the pair of the new value a
 - `or_is_entered`, `or_is_flagged`, `and_is_unflagged`, `add_is_left`, `add_is_shut`. The device fetch-or, fetch-and
   and fetch-add on a lane word are the operations of `Manifold/LaneWord.lean`, and each returns the old value.
 
-- `cas_is_cas`. The device compare-and-swap is the `cas` of `Atomic.lean`, so `cas_contract_32` and
-  `cas_contract_64` hold on the device.
+- `cas_is_cas`. The device compare-and-swap is the `cas` of `Atomic.lean`, so the contract of `cas` holds on the
+  device.
 
 - `cas_is_transition`. A transition of the flag matrix on the device is one `atomicCAS` from the expected value to
   the new value. It succeeds where the word is the expected value.
 
 - `raise_is_cas_loop`. One round of the raise loop on the device is `raiseRound` of `Atomic.lean`.
 
-- `lane_is_256`, `lane_u32s_is_8`. The lane on a device is 256 bits, eight 32-bit registers of a thread, on every
-  word width.
+- `lane_is_256`. The lane on a device is 256 bits on every word width.
 
-- `unit_shift_valid`, `ceiling_is_2_20`. The backoff unit shift on a device is 0, which is within the bound that
-  `shift_defined` needs, and the ceiling of a wait is 2^20 ns.
+The CBMC harness `test/prove/backoff_prove.c` runs on a device target. There it checks the unit shift of 0 and the
+ceiling of a wait, 2^20 ns.
 
 The memory model of the device stays an axiom. The axiom is that `__threadfence` orders the writes before it ahead
 of the reads after it, at device scope. The sequentially consistent fence does the same on the host. That is Axiom
@@ -117,16 +116,5 @@ theorem raise_is_cas_loop (w : Nat) (word found value : BitVec w) :
 /-- The lane on a device is 256 bits on every word width, whatever vector register the host has. -/
 theorem lane_is_256 (vector w : Nat) : Widths.laneBits true vector w = 256 := by
   simp [Widths.laneBits]
-
-/-- The lane on a device is eight 32-bit registers. -/
-theorem lane_u32s_is_8 : 256 / 32 = 8 := by decide
-
-/-- The backoff unit shift on a device is 0, within the bound that `shift_defined` needs. -/
-theorem unit_shift_valid : 0 ≤ Manifold.Backoff.shiftMost := by
-  simp [Manifold.Backoff.shiftMost]
-
-/-- The ceiling of a wait on a device, whose word is 64 bits, is 2^20 ns. -/
-theorem ceiling_is_2_20 : Manifold.Backoff.limitNs 0 (Manifold.Backoff.kMost 64) = 2 ^ 20 := by
-  simp [Manifold.Backoff.limitNs, Manifold.Backoff.kMost]
 
 end EmbeddedTypes.Device

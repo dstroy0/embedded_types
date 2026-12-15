@@ -13,7 +13,7 @@
   harness.py cases <dir>...                   what Unity will register, and what it will walk past
   harness.py runners gen <dir>... --unity <rb>   write <dir>/unity_runner.c
   harness.py ste [--show [DOC ...]] [--lower]  every technical document checked against ASD-STE100 with the ratchet
-  harness.py prove [--name N] [--arm A] [--model M]   each proof harness and thread client under test/prove, under its provers
+  harness.py prove [--name N] [--arm A] [--model M]   each proof harness and thread client under test/prove, the match of the C with Lean, the PTX litmus tests, and the mutants
   harness.py site [--serve]                   the site built into build/site, as the docs workflow builds it
 
 There are five build trees. Each carries its own flags here, and a run of one takes no remembered
@@ -684,7 +684,7 @@ def main():
     parser = sub.add_parser("prove", help="each proof harness and thread client under test/prove, under its provers")
     parser.add_argument("--name", action="append",
                         help="a harness or a client by name, without _prove.c or _threads.c, any number of times")
-    parser.add_argument("--arm", action="append", help="cbmc or genmc, any number of times")
+    parser.add_argument("--arm", action="append", help="cbmc, genmc, match, litmus or mutate, any number of times")
     parser.add_argument("--model", action="append", help="a memory model by name, without its dashes, any number of times")
     parser.set_defaults(fn=cmd_prove)
 
