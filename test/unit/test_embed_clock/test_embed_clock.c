@@ -6,8 +6,11 @@
  */
 /**
  * @file test_embed_clock.c
- * @brief Holds the clock selection to the answers of the host build. The answers are one family, the host's name,
- *        no counter, the register width, the caller's clock and the scale of its ticks.
+ * @brief Holds the clock selection to the answers of the machine that runs the suites. The answers are one family,
+ *        its name, its counter, the register width, the caller's clock and the scale of its ticks.
+ * @note The suites run on a host or on an ARM application profile machine, as a Raspberry Pi or Apple silicon
+ *       is. Such a machine is the ARM family and not a host, and its profile defines the generic timer. Each case
+ *       holds the answers of the family that the build is for.
  * @author dstroy0 (Douglas Quigg) <dquigg123@gmail.com>
  * @date 2026-11-18
  *
@@ -26,17 +29,28 @@ void tearDown(void)
 {
 }
 
-void test_the_build_is_one_family_and_a_host(void)
+void test_the_build_is_one_family_with_its_name(void)
 {
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, EMBED_ARCH_ARM + EMBED_ARCH_RISCV + EMBED_ARCH_XTENSA + EMBED_ARCH_HOST,
                                   "one family");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, EMBED_ARCH_HOST, "the suites run on a host");
+#if EMBED_ARCH_HOST
     TEST_ASSERT_EQUAL_STRING_MESSAGE("this host", EMBED_ARCH_NAME, "the host's name");
+#elif EMBED_ARCH_ARM && defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'A') && defined(__ARM_64BIT_STATE)
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("ARM application profile, 64 bit", EMBED_ARCH_NAME, "the profile's name");
+#elif EMBED_ARCH_ARM && defined(__ARM_ARCH_PROFILE) && (__ARM_ARCH_PROFILE == 'A')
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("ARM application profile, 32 bit", EMBED_ARCH_NAME, "the profile's name");
+#else
+    TEST_FAIL_MESSAGE("the suite holds the answers of a host and of an ARM application profile, and of no other");
+#endif
 }
 
-void test_a_host_has_no_counter_to_pin(void)
+void test_the_counter_follows_the_family_and_the_stated_source_holds(void)
 {
+#if EMBED_ARCH_HOST
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, EMBED_ARCH_CYCLE_COUNTER, "a host build takes the caller's clock");
+#else
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, EMBED_ARCH_CYCLE_COUNTER, "the application profile has the generic timer");
+#endif
     TEST_ASSERT_EQUAL_INT_MESSAGE(EMBED_CLOCK_CALLER, EMBED_CLOCK_SOURCE, "the source the suite stated");
 }
 

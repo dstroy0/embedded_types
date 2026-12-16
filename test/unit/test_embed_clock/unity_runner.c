@@ -7,8 +7,8 @@
 /*=======External Functions This Runner Calls=====*/
 extern void setUp(void);
 extern void tearDown(void);
-extern void test_the_build_is_one_family_and_a_host(void);
-extern void test_a_host_has_no_counter_to_pin(void);
+extern void test_the_build_is_one_family_with_its_name(void);
+extern void test_the_counter_follows_the_family_and_the_stated_source_holds(void);
 extern void test_the_register_is_the_pointer_width_and_holds_the_word(void);
 extern void test_the_ticks_scale_to_whole_microseconds_rounded_down(void);
 extern void test_a_stated_clock_takes_no_default(void);
@@ -72,12 +72,12 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 /*=======MAIN=====*/
 int main(void)
 {
-  UnityBegin("D:/git_project/repos/owned/public/embedded_types/test/unit/test_embed_clock\\test_embed_clock.c");
-  run_test(test_the_build_is_one_family_and_a_host, "test_the_build_is_one_family_and_a_host", 29);
-  run_test(test_a_host_has_no_counter_to_pin, "test_a_host_has_no_counter_to_pin", 37);
-  run_test(test_the_register_is_the_pointer_width_and_holds_the_word, "test_the_register_is_the_pointer_width_and_holds_the_word", 43);
-  run_test(test_the_ticks_scale_to_whole_microseconds_rounded_down, "test_the_ticks_scale_to_whole_microseconds_rounded_down", 49);
-  run_test(test_a_stated_clock_takes_no_default, "test_a_stated_clock_takes_no_default", 56);
+  UnityBegin("/home/dstroy0/orior/includes/embedded_types/test/unit/test_embed_clock/test_embed_clock.c");
+  run_test(test_the_build_is_one_family_with_its_name, "test_the_build_is_one_family_with_its_name", 32);
+  run_test(test_the_counter_follows_the_family_and_the_stated_source_holds, "test_the_counter_follows_the_family_and_the_stated_source_holds", 47);
+  run_test(test_the_register_is_the_pointer_width_and_holds_the_word, "test_the_register_is_the_pointer_width_and_holds_the_word", 57);
+  run_test(test_the_ticks_scale_to_whole_microseconds_rounded_down, "test_the_ticks_scale_to_whole_microseconds_rounded_down", 63);
+  run_test(test_a_stated_clock_takes_no_default, "test_a_stated_clock_takes_no_default", 70);
 
   return UNITY_END();
 }
