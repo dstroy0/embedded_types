@@ -148,6 +148,26 @@ static EMBED_FLATTEN uint32_t flatten_probe_quadrupled(uint32_t operand)
 }
 
 /**
+ * @brief Sums the first count values of a table under an unroll of four.
+ *
+ * @param[in] values Table of at least count values [BORROWS].
+ * @param[in] count  Values to sum.
+ * @return           The sum of values[0] through values[count - 1].
+ * @note Marked EMBED_UNROLL(4). A count that four does not divide leaves a remainder, which the
+ *       unrolled loop must still sum. A case checks each such count, and the sums must not change.
+ */
+static uint32_t unroll_probe_sum(const uint32_t *values, uint32_t count)
+{
+    uint32_t sum = 0u;
+    EMBED_UNROLL(4)
+    for (uint32_t at = 0u; at < count; at += 1u)
+    {
+        sum += values[at];
+    }
+    return sum;
+}
+
+/**
  * @brief Declares the weak default ahead of its definition.
  *
  * @return 7, the value a build that supplies no replacement reaches.
@@ -301,6 +321,23 @@ void test_the_inline_and_flattened_helpers_run_their_bodies(void)
 {
     TEST_ASSERT_EQUAL_UINT_MESSAGE(10u, inline_probe_doubled(5u), "the inline helper doubles");
     TEST_ASSERT_EQUAL_UINT_MESSAGE(20u, flatten_probe_quadrupled(5u), "the flattened helper quadruples");
+}
+
+/**
+ * @brief Checks that a loop under EMBED_UNROLL sums each count of a table, the remainder of an
+ *        unroll of four among them.
+ *
+ * @note The pragma changes no result. Counts 0 to 9 put each remainder, 0 to 3, through the unrolled
+ *       loop, and each sum must be the sum of 1 through the count.
+ */
+void test_an_unrolled_loop_sums_every_count(void)
+{
+    const uint32_t values[9] = {1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 9u};
+    for (uint32_t count = 0u; count <= 9u; count += 1u)
+    {
+        TEST_ASSERT_EQUAL_UINT_MESSAGE((count * (count + 1u)) / 2u, unroll_probe_sum(values, count),
+                                       "the unrolled loop sums the first count values");
+    }
 }
 
 /**

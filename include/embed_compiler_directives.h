@@ -160,6 +160,30 @@
 #endif
 
 /**
+ * @brief Expands to the pragma that unrolls the next loop count_ times, in the form of each compiler.
+ *
+ * @param[in] count_ Integral constant expression: the copies of the body in each pass of the unrolled loop. A
+ *                   template parameter works, because the compiler reads the pragma where the loop is.
+ * @note Put this on the line before a for, while or do. The device pass of nvcc reads `unroll`, clang reads
+ *       `clang loop unroll_count`, and GCC reads `GCC unroll`. The pragma changes no result of the loop.
+ * @note A loop of a fixed count under the hint becomes straight code. GCC and clang can then merge byte loads and
+ *       shifts into one load of a word. GCC at -O2 does not unroll such a loop of its own accord.
+ * @note The device pass keys on __CUDA_ARCH__ and not on __CUDACC__. The host pass of nvcc goes to the host
+ *       compiler, and GCC does not know the plain `unroll` pragma.
+ * @warning Expands to nothing on a compiler with none of the three. The code stays correct. It can run slower.
+ */
+#if defined(__CUDA_ARCH__)
+#define EMBED_UNROLL(count_) _Pragma(EMBED_DIAGNOSTIC_STRING(unroll count_))
+#elif defined(__clang__)
+#define EMBED_UNROLL(count_) _Pragma(EMBED_DIAGNOSTIC_STRING(clang loop unroll_count(count_)))
+#elif defined(__GNUC__)
+#define EMBED_UNROLL(count_) _Pragma(EMBED_DIAGNOSTIC_STRING(GCC unroll count_))
+#else
+
+#define EMBED_UNROLL(count_)
+#endif
+
+/**
  * @brief Declares name_ as a one-byte enumeration of the enumerators given, on each compiler.
  *
  * @param[in] name_ The name of the type.
@@ -740,8 +764,8 @@ EMBED_STATIC_ASSERT((EMBED_TARGET == EMBED_TARGET_HOST) || (EMBED_TARGET == EMBE
  *
  * @param[in] text_ The tokens to make into a string.
  * @return          text_ as a string literal.
- * @note EMBED_DIAGNOSTIC_IGNORE calls this macro. _Pragma takes a string literal, and this macro
- *       makes the full pragma line into one.
+ * @note EMBED_DIAGNOSTIC_IGNORE and EMBED_UNROLL call this macro. _Pragma takes a string literal,
+ *       and this macro makes the full pragma line into one.
  * @note This macro is above the compiler arms below. A definition in each arm would put two
  *       copies in the file, and they would drift at the first edit of one.
  */

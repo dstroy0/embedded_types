@@ -13,6 +13,7 @@ extern void test_the_static_assertion_compiles_at_file_and_block_scope(void);
 extern void test_the_feature_tests_evaluate_to_zero_for_an_unknown_name(void);
 extern void test_the_endian_flag_agrees_with_the_bytes_of_a_word(void);
 extern void test_the_inline_and_flattened_helpers_run_their_bodies(void);
+extern void test_an_unrolled_loop_sums_every_count(void);
 extern void test_a_byte_enum_takes_one_byte(void);
 extern void test_the_alignment_attribute_raises_and_lowers(void);
 extern void test_a_raw_word_reads_from_an_odd_address(void);
@@ -82,19 +83,20 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 int main(void)
 {
   UnityBegin("/home/dstroy0/orior/includes/embedded_types/test/unit/test_embed_compiler_directives/test_embed_compiler_directives.c");
-  run_test(test_every_feature_gate_carries_a_value_of_zero_or_one, "test_every_feature_gate_carries_a_value_of_zero_or_one", 224);
-  run_test(test_the_static_assertion_compiles_at_file_and_block_scope, "test_the_static_assertion_compiles_at_file_and_block_scope", 241);
-  run_test(test_the_feature_tests_evaluate_to_zero_for_an_unknown_name, "test_the_feature_tests_evaluate_to_zero_for_an_unknown_name", 257);
-  run_test(test_the_endian_flag_agrees_with_the_bytes_of_a_word, "test_the_endian_flag_agrees_with_the_bytes_of_a_word", 276);
-  run_test(test_the_inline_and_flattened_helpers_run_their_bodies, "test_the_inline_and_flattened_helpers_run_their_bodies", 300);
-  run_test(test_a_byte_enum_takes_one_byte, "test_a_byte_enum_takes_one_byte", 312);
-  run_test(test_the_alignment_attribute_raises_and_lowers, "test_the_alignment_attribute_raises_and_lowers", 329);
-  run_test(test_a_raw_word_reads_from_an_odd_address, "test_a_raw_word_reads_from_an_odd_address", 352);
-  run_test(test_the_diagnostic_bracket_bounds_a_suppression, "test_the_diagnostic_bracket_bounds_a_suppression", 382);
-  run_test(test_the_weak_default_links_as_itself, "test_the_weak_default_links_as_itself", 406);
-  run_test(test_a_weak_zero_reads_the_definition_that_replaces_it, "test_a_weak_zero_reads_the_definition_that_replaces_it", 437);
-  run_test(test_the_declaration_guards_leave_a_c_declaration_intact, "test_the_declaration_guards_leave_a_c_declaration_intact", 449);
-  run_test(test_an_unreferenced_marked_definition_compiles_quietly, "test_an_unreferenced_marked_definition_compiles_quietly", 461);
+  run_test(test_every_feature_gate_carries_a_value_of_zero_or_one, "test_every_feature_gate_carries_a_value_of_zero_or_one", 244);
+  run_test(test_the_static_assertion_compiles_at_file_and_block_scope, "test_the_static_assertion_compiles_at_file_and_block_scope", 261);
+  run_test(test_the_feature_tests_evaluate_to_zero_for_an_unknown_name, "test_the_feature_tests_evaluate_to_zero_for_an_unknown_name", 277);
+  run_test(test_the_endian_flag_agrees_with_the_bytes_of_a_word, "test_the_endian_flag_agrees_with_the_bytes_of_a_word", 296);
+  run_test(test_the_inline_and_flattened_helpers_run_their_bodies, "test_the_inline_and_flattened_helpers_run_their_bodies", 320);
+  run_test(test_an_unrolled_loop_sums_every_count, "test_an_unrolled_loop_sums_every_count", 333);
+  run_test(test_a_byte_enum_takes_one_byte, "test_a_byte_enum_takes_one_byte", 349);
+  run_test(test_the_alignment_attribute_raises_and_lowers, "test_the_alignment_attribute_raises_and_lowers", 366);
+  run_test(test_a_raw_word_reads_from_an_odd_address, "test_a_raw_word_reads_from_an_odd_address", 389);
+  run_test(test_the_diagnostic_bracket_bounds_a_suppression, "test_the_diagnostic_bracket_bounds_a_suppression", 419);
+  run_test(test_the_weak_default_links_as_itself, "test_the_weak_default_links_as_itself", 443);
+  run_test(test_a_weak_zero_reads_the_definition_that_replaces_it, "test_a_weak_zero_reads_the_definition_that_replaces_it", 474);
+  run_test(test_the_declaration_guards_leave_a_c_declaration_intact, "test_the_declaration_guards_leave_a_c_declaration_intact", 486);
+  run_test(test_an_unreferenced_marked_definition_compiles_quietly, "test_an_unreferenced_marked_definition_compiles_quietly", 498);
 
   return UNITY_END();
 }
