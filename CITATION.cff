@@ -15,7 +15,7 @@ authors:
       alias: dstroy0
 repository-code: "https://github.com/dstroy0/embedded_types"
 url: "https://github.com/dstroy0/embedded_types"
-license: AGPL-3.0-or-later
+license-url: "https://github.com/dstroy0/embedded_types/blob/main/docs/licensing.md"
 version: 3.1.0
 date-released: "2026-11-11"
 keywords:

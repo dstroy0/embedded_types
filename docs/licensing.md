@@ -14,6 +14,11 @@ exactly two things:
   address, ordinarily `.edu` or `.org`, describing what you intend to do with it. Granted case by
   case. See [`LICENSES/LicenseRef-Educational.txt`](https://github.com/dstroy0/embedded_types/blob/main/LICENSES/LicenseRef-Educational.txt).
 
+**A game** takes the AGPL with the game exception, and needs no permission. The game can convey its own
+code under any terms, and it can keep that code closed. A change to embedded_types itself stays under
+the AGPL, and each person who receives the game can get the source of the change.
+See [`LICENSES/AdditionRef-Game-exception.txt`](https://github.com/dstroy0/embedded_types/blob/main/LICENSES/AdditionRef-Game-exception.txt).
+
 The educator's license exists so that value returns to your institution and your department, and the
 environment that produced the work is enriched by what the work becomes. That is its whole purpose,
 and it is a term of the license. Credit the underlying systems and the students and faculty who did

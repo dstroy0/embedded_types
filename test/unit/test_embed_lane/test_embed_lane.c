@@ -1,5 +1,5 @@
 /* embedded_types - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+ * SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
  *
  * Every use falls under AGPL-3.0-or-later unless you hold explicit permission, which is either a
  * negotiated commercial licensing contract or an educator's license issued to you personally.
@@ -320,7 +320,7 @@ void test_the_exact_divide_by_255_holds_in_every_lane_over_every_product(void)
                            .count = 8u);
             for (unsigned int at = 0u; at < EMBED_LANE_U32S; at += 1u)
             {
-                TEST_ASSERT_EQUAL_UINT32_MESSAGE(((a * (b + at)) + 127u) / 255u, u32_of(divided, at),                  \
+                TEST_ASSERT_EQUAL_UINT32_MESSAGE(((a * (b + at)) + 127u) / 255u, u32_of(divided, at),
                                                  "the divide is exact");
             }
         }

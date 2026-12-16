@@ -1,5 +1,5 @@
 /* embedded_types - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+ * SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
  *
  * Every use falls under AGPL-3.0-or-later unless you hold explicit permission, which is either a
  * negotiated commercial licensing contract or an educator's license issued to you personally.
@@ -115,13 +115,14 @@ void test_the_device_divides_by_255_exactly_in_every_lane(void)
             const unsigned int b = (at * 4u) % 256u;
             u32_put(products + (4u * at), (a * b) + 128u);
         }
-        TEST_ASSERT_EQUAL_INT_MESSAGE(0, embed_lane_device_divide((const embed_u32 *)(const void *)products,
-                                                                  (embed_u32 *)(void *)divided, SPAN_BYTES),
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0,
+                                      embed_lane_device_divide((const embed_u32 *)(const void *)products,
+                                                               (embed_u32 *)(void *)divided, SPAN_BYTES),
                                       "the kernel ran");
         for (unsigned int at = 0u; at < SPAN_U32S; at += 1u)
         {
             const unsigned int b = (at * 4u) % 256u;
-            TEST_ASSERT_EQUAL_UINT32_MESSAGE(((a * b) + 127u) / 255u, u32_at(divided + (4u * at)),                     \
+            TEST_ASSERT_EQUAL_UINT32_MESSAGE(((a * b) + 127u) / 255u, u32_at(divided + (4u * at)),
                                              "the divide is exact");
         }
     }
@@ -138,13 +139,13 @@ void test_the_device_logic_and_arithmetic_match_the_scalar(void)
     embed_u8 out_mul[SPAN_BYTES];
     embed_u8 out_left[SPAN_BYTES];
     embed_u8 out_right[SPAN_BYTES];
-    TEST_ASSERT_EQUAL_INT_MESSAGE(                                                                                     \
-        0,                                                                                                             \
-        embed_lane_device_arithmetic((const embed_u32 *)(const void *)s_one, (const embed_u32 *)(const void *)s_other, \
-                                     7u, (embed_u32 *)(void *)out_and, (embed_u32 *)(void *)out_or,                    \
-                                     (embed_u32 *)(void *)out_xor, (embed_u32 *)(void *)out_add,                       \
-                                     (embed_u32 *)(void *)out_sub, (embed_u32 *)(void *)out_mul,                       \
-                                     (embed_u32 *)(void *)out_left, (embed_u32 *)(void *)out_right, SPAN_BYTES),       \
+    TEST_ASSERT_EQUAL_INT_MESSAGE(
+        0,
+        embed_lane_device_arithmetic((const embed_u32 *)(const void *)s_one, (const embed_u32 *)(const void *)s_other,
+                                     7u, (embed_u32 *)(void *)out_and, (embed_u32 *)(void *)out_or,
+                                     (embed_u32 *)(void *)out_xor, (embed_u32 *)(void *)out_add,
+                                     (embed_u32 *)(void *)out_sub, (embed_u32 *)(void *)out_mul,
+                                     (embed_u32 *)(void *)out_left, (embed_u32 *)(void *)out_right, SPAN_BYTES),
         "the kernel ran");
     for (unsigned int at = 0u; at < SPAN_U32S; at += 1u)
     {

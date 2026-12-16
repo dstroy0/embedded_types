@@ -132,7 +132,7 @@ A new header opens with the banner and the `@file` block.
 
 ```c
 /* embedded_types - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+ * SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
  *
  * Every use falls under AGPL-3.0-or-later unless you hold explicit permission, which is either a
  * negotiated commercial licensing contract or an educator's license issued to you personally.
@@ -195,11 +195,10 @@ count. Those never come here, whatever their prefix looks like.
 
 ## Licensing
 
-Contributions are accepted under the same terms as the project. There is no CLA. A pull request
-states that you have the right to contribute the code, and that you contribute it under
-AGPL-3.0-or-later.
+This project does not accept contributions. Suggestions are welcome: open an
+[issue](https://github.com/dstroy0/embedded_types/issues).
 
-Retain the banner on each new file. Both `LicenseRef-` identifiers in it resolve to files in
-`LICENSES/`, and a scanner reports the expression as unresolved where one is absent.
+Retain the banner on each new file. Each `LicenseRef-` and `AdditionRef-` identifier in it resolves
+to a file in `LICENSES/`, and a scanner reports the expression as unresolved where one is absent.
 
 **Author:** dstroy0 (Douglas Quigg) <dquigg123@gmail.com>

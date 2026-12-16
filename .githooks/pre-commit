@@ -1,6 +1,6 @@
 #!/bin/sh
 # embedded_types - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 #
 # Holds every technical document to ASD-STE100 before git writes a commit. A document can carry no more findings
 # than test/ste_ratchet.tsv allows it, and a new document none. Then it builds each research paper under

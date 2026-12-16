@@ -1,5 +1,5 @@
 /* embedded_types - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+ * SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
  *
  * Every use falls under AGPL-3.0-or-later unless you hold explicit permission, which is either a
  * negotiated commercial licensing contract or an educator's license issued to you personally.
@@ -140,7 +140,7 @@ void test_a_word_declared_holds_its_value_and_is_one_word_wide(void)
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(7u, EMBED_CALL(embed_atomic_u32_table.load, EmbedAtomicU32LoadCfg, .word = &word),
                                      "a 32-bit word holds what it was declared with");
     TEST_ASSERT_EQUAL_size_t_MESSAGE(4u, sizeof(embed_atomic_u32), "the 32-bit word is four bytes");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(sizeof(embed_word), sizeof(embed_atomic_word),                                    \
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(sizeof(embed_word), sizeof(embed_atomic_word),
                                      "the atomic word is the machine word's width");
 #if EMBED_ATOMIC_HAS_64
     embed_atomic_u64 wide = EMBED_ATOMIC_INIT(9u);

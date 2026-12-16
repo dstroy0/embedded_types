@@ -105,9 +105,9 @@ int main(void)
   run_test(test_an_entry_on_a_busy_lane_spills_to_the_next_open_lane, "test_an_entry_on_a_busy_lane_spills_to_the_next_open_lane", 316);
   run_test(test_a_drain_with_no_pass_under_way_returns_at_once, "test_a_drain_with_no_pass_under_way_returns_at_once", 343);
   run_test(test_a_drain_waits_out_a_pass_begun_before_it, "test_a_drain_waits_out_a_pass_begun_before_it", 382);
-  run_test(test_a_crowd_grows_the_set_to_its_pressure_and_no_lane_stays_busy, "test_a_crowd_grows_the_set_to_its_pressure_and_no_lane_stays_busy", 413);
-  run_test(test_an_entry_on_a_set_with_every_lane_open_and_busy_waits_for_a_lane_to_free, "test_an_entry_on_a_set_with_every_lane_open_and_busy_waits_for_a_lane_to_free", 480);
-  run_test(test_workers_never_read_a_record_the_writer_released_after_its_drain, "test_workers_never_read_a_record_the_writer_released_after_its_drain", 569);
+  run_test(test_a_crowd_grows_the_set_to_its_pressure_and_no_lane_stays_busy, "test_a_crowd_grows_the_set_to_its_pressure_and_no_lane_stays_busy", 420);
+  run_test(test_an_entry_on_a_set_with_every_lane_open_and_busy_waits_for_a_lane_to_free, "test_an_entry_on_a_set_with_every_lane_open_and_busy_waits_for_a_lane_to_free", 490);
+  run_test(test_workers_never_read_a_record_the_writer_released_after_its_drain, "test_workers_never_read_a_record_the_writer_released_after_its_drain", 579);
 
   return UNITY_END();
 }

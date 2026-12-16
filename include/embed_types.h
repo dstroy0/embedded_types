@@ -1,5 +1,5 @@
 /* embedded_types - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+ * SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
  *
  * Every use falls under AGPL-3.0-or-later unless you hold explicit permission, which is either a
  * negotiated commercial licensing contract or an educator's license issued to you personally.
@@ -343,8 +343,7 @@ EMBED_TABLE_LAYOUT(EmbedStoredU64Ns, get, set);
  *
  * @note EMBED_TABLE_STORAGE holds the table. Under nvcc each pass gets its own copy, and a kernel calls through it.
  */
-EMBED_TABLE_STORAGE EmbedStoredU64Ns embed_stored_u64_table EMBED_UNUSED = {embed_stored_u64_get,
-                                                                            embed_stored_u64_set};
+EMBED_TABLE_STORAGE EmbedStoredU64Ns embed_stored_u64_table EMBED_UNUSED = {embed_stored_u64_get, embed_stored_u64_set};
 
 EMBED_END_DECLS
 

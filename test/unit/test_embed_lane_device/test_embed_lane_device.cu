@@ -1,5 +1,5 @@
 /* embedded_types - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+ * SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
  *
  * Every use falls under AGPL-3.0-or-later unless you hold explicit permission, which is either a
  * negotiated commercial licensing contract or an educator's license issued to you personally.
@@ -233,8 +233,8 @@ extern "C" int embed_lane_device_fill(embed_u8 val, embed_u8 *to, embed_u32 byte
     cudaError_t status = span_take(&out, nullptr, bytes);
     if (status == cudaSuccess)
     {
-        lane_fill_kernel<<<blocks_of(most_lanes_of(bytes)), LANE_BLOCK_THREADS>>>(
-            val, static_cast<embed_u8 *>(out.at), bytes);
+        lane_fill_kernel<<<blocks_of(most_lanes_of(bytes)), LANE_BLOCK_THREADS>>>(val, static_cast<embed_u8 *>(out.at),
+                                                                                  bytes);
         status = launched();
     }
     const cudaError_t given = span_give(&out, to);

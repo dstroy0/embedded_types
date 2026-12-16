@@ -344,8 +344,7 @@ Writes a count into a stored form.
 ### `embed_stored_u64_table` { #embed_stored_u64_table }
 
 ```c
-EMBED_TABLE_STORAGE EmbedStoredU64Ns embed_stored_u64_table EMBED_UNUSED = {embed_stored_u64_get,
-                                                                            embed_stored_u64_set};
+EMBED_TABLE_STORAGE EmbedStoredU64Ns embed_stored_u64_table EMBED_UNUSED = {embed_stored_u64_get, embed_stored_u64_set};
 ```
 
 The table of `embed_types`.h. A call through it folds to a direct call under the optimizer and LTO.

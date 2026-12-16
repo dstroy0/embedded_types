@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # embedded_types - Copyright (C) 2026 Douglas Quigg (dstroy0) <dquigg123@gmail.com>
-# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Commercial OR LicenseRef-Educational
+# SPDX-License-Identifier: AGPL-3.0-or-later WITH AdditionRef-Game-exception OR LicenseRef-Commercial OR LicenseRef-Educational
 """The API pages of the site: one Markdown page for each header, made from its Doxygen comments.
 
     python tools/api_pages.py            write docs/api/*.md and show each ASD-STE100 finding at its header line

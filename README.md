@@ -385,7 +385,7 @@ git config core.hooksPath .githooks
 | [`theory/`](theory)                        | the Lean proofs: the widths, the atomics, the lane, the manifold of the turnstile, the ticket ring, the flag matrix, the claim of a slot, the device arm, the configuration of each target, the integrated algorithm and the memory order under RC11. Also the research paper on the turnstile and the ticket ring |
 | [`docs/`](docs)                            | the site: the hand-written pages, and the API pages from the headers                                                                                                                                                                                                                                               |
 | [`tools/api_pages.py`](tools/api_pages.py) | the tool that writes the API pages                                                                                                                                                                                                                                                                                 |
-| [`LICENSES/`](LICENSES)                    | the AGPL text and the two LicenseRef documents                                                                                                                                                                                                                                                                     |
+| [`LICENSES/`](LICENSES)                    | the AGPL text, the game exception and the two LicenseRef documents                                                                                                                                                                                                                                                 |
 
 ## Licensing
 
@@ -402,6 +402,11 @@ two things:
 - **An educator's license**, issued to you personally. Write from your faculty, research or teaching
   address, ordinarily `.edu` or `.org`, and tell what you intend to do with it. Granted case by case.
   See [`LICENSES/LicenseRef-Educational.txt`](LICENSES/LicenseRef-Educational.txt).
+
+**A game** takes the AGPL with the game exception, and needs no permission. The game can convey its own
+code under any terms, and it can keep that code closed. A change to embedded_types itself stays under
+the AGPL, and each person who receives the game can get the source of the change.
+See [`LICENSES/AdditionRef-Game-exception.txt`](LICENSES/AdditionRef-Game-exception.txt).
 
 [Licensing](docs/licensing.md) states the terms of the educator's license. If you do not intend to
 return value to your institution, take the AGPL. It costs nothing and asks none of this.
