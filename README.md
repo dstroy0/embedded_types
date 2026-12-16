@@ -392,6 +392,11 @@ git config core.hooksPath .githooks
 **This library is free to use under AGPL-3.0-or-later, and always will be.** No registration, no
 key, no gate.
 
+**A game** takes the AGPL with the game exception, and needs no permission. The game can convey its own
+code under any terms, and it can keep that code closed. A change to embedded_types itself stays under
+the AGPL, and each person who receives the game can get the source of the change.
+See [`LICENSES/AdditionRef-Game-exception.txt`](LICENSES/AdditionRef-Game-exception.txt).
+
 Every use falls under AGPL-3.0-or-later unless you hold explicit permission, which is one of exactly
 two things:
 
@@ -402,11 +407,6 @@ two things:
 - **An educator's license**, issued to you personally. Write from your faculty, research or teaching
   address, ordinarily `.edu` or `.org`, and tell what you intend to do with it. Granted case by case.
   See [`LICENSES/LicenseRef-Educational.txt`](LICENSES/LicenseRef-Educational.txt).
-
-**A game** takes the AGPL with the game exception, and needs no permission. The game can convey its own
-code under any terms, and it can keep that code closed. A change to embedded_types itself stays under
-the AGPL, and each person who receives the game can get the source of the change.
-See [`LICENSES/AdditionRef-Game-exception.txt`](LICENSES/AdditionRef-Game-exception.txt).
 
 [Licensing](docs/licensing.md) states the terms of the educator's license. If you do not intend to
 return value to your institution, take the AGPL. It costs nothing and asks none of this.
