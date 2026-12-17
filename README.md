@@ -385,16 +385,18 @@ git config core.hooksPath .githooks
 | [`theory/`](theory)                        | the Lean proofs: the widths, the atomics, the lane, the manifold of the turnstile, the ticket ring, the flag matrix, the claim of a slot, the device arm, the configuration of each target, the integrated algorithm and the memory order under RC11. Also the research paper on the turnstile and the ticket ring |
 | [`docs/`](docs)                            | the site: the hand-written pages, and the API pages from the headers                                                                                                                                                                                                                                               |
 | [`tools/api_pages.py`](tools/api_pages.py) | the tool that writes the API pages                                                                                                                                                                                                                                                                                 |
-| [`LICENSES/`](LICENSES)                    | the AGPL text, the game exception and the two LicenseRef documents                                                                                                                                                                                                                                                 |
+| [`LICENSES/`](LICENSES)                    | the AGPL text, the consumer game exception and the two LicenseRef documents                                                                                                                                                                                                                                           |
 
 ## Licensing
 
 **This library is free to use under AGPL-3.0-or-later, and always will be.** No registration, no
 key, no gate.
 
-**A game** takes the AGPL with the game exception, and needs no permission. The game can convey its own
-code under any terms, and it can keep that code closed. A change to embedded_types itself stays under
-the AGPL, and each person who receives the game can get the source of the change.
+**A consumer game** takes the AGPL with the consumer game exception, and needs no permission. A
+gambling program, a program that sells a chance at a random reward such as a loot box, a machine
+that a venue runs, or a program for an organization is not a consumer game. The game can convey its
+own code under any terms, and it can keep that code closed. A change to embedded_types itself stays
+under the AGPL, and each person who receives the game can get the source of the change.
 See [`LICENSES/AdditionRef-Game-exception.txt`](LICENSES/AdditionRef-Game-exception.txt).
 
 Every use falls under AGPL-3.0-or-later unless you hold explicit permission, which is one of exactly

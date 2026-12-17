@@ -3,9 +3,11 @@
 **This library is free to use under AGPL-3.0-or-later, and always will be.** No registration, no
 key, no gate.
 
-**A game** takes the AGPL with the game exception, and needs no permission. The game can convey its own
-code under any terms, and it can keep that code closed. A change to embedded_types itself stays under
-the AGPL, and each person who receives the game can get the source of the change.
+**A consumer game** takes the AGPL with the consumer game exception, and needs no permission. A
+gambling program, a program that sells a chance at a random reward such as a loot box, a machine
+that a venue runs, or a program for an organization is not a consumer game. The game can convey its
+own code under any terms, and it can keep that code closed. A change to embedded_types itself stays
+under the AGPL, and each person who receives the game can get the source of the change.
 See [`LICENSES/AdditionRef-Game-exception.txt`](https://github.com/dstroy0/embedded_types/blob/main/LICENSES/AdditionRef-Game-exception.txt).
 
 Every use falls under AGPL-3.0-or-later **unless** you hold explicit permission, which is one of

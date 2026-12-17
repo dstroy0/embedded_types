@@ -18,7 +18,7 @@ site_url: https://dstroy0.github.io/embedded_types/
 repo_url: https://github.com/dstroy0/embedded_types
 repo_name: dstroy0/embedded_types
 edit_uri: edit/main/docs/
-copyright: Copyright &copy; 2026 Douglas Quigg (dstroy0). AGPL-3.0-or-later with the game exception, commercial, or educator license.
+copyright: Copyright &copy; 2026 Douglas Quigg (dstroy0). AGPL-3.0-or-later with the consumer game exception, commercial, or educator license.
 
 docs_dir: docs
 site_dir: build/site
