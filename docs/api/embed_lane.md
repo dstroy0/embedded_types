@@ -565,7 +565,7 @@ The index of the first byte set in a mask.
 
 \*\*Returns:\*\* The byte, counted from the first.
 
-> **Note:** The trailing zero count where the compiler has it, else the lowest bit isolated and placed by six masked steps.
+> **Note:** The device's first set bit on the device. The trailing zero count where the host compiler has it. Else the lowest bit isolated and placed by six masked steps.
 
 ### `embed_lane_mask_before` { #embed_lane_mask_before }
 

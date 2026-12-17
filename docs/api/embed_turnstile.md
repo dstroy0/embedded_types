@@ -365,7 +365,9 @@ A sleep with no end, for [`embed_word_wait`](#embed_word_wait): each bit of the 
 
 ```c
 #if !defined(EMBED_TURNSTILE_SPIN_PAUSE)
-#if EMBED_HAS_BUILTIN(__builtin_ia32_pause)
+#if defined(__CUDA_ARCH__)
+#define EMBED_TURNSTILE_SPIN_PAUSE() EMBED_ATOMIC_ORDERED()
+#elif EMBED_HAS_BUILTIN(__builtin_ia32_pause)
 #define EMBED_TURNSTILE_SPIN_PAUSE() __builtin_ia32_pause()
 #elif EMBED_HAS_BUILTIN(__builtin_arm_yield)
 #define EMBED_TURNSTILE_SPIN_PAUSE() __builtin_arm_yield()
@@ -378,6 +380,8 @@ A sleep with no end, for [`embed_word_wait`](#embed_word_wait): each bit of the 
 The processor's pause in a spin, a compiler barrier alone where the processor has none the compiler reaches.
 
 > **Note:** A build that defines it before this header retains its own, as a model checker's build does with no processor.
+
+> **Note:** The device pass takes the device's fence. The host compiler names its own builtins to that pass too, and no host builtin runs on the device.
 
 ### `EMBED_TURNSTILE_NO_LANE` { #EMBED_TURNSTILE_NO_LANE }
 

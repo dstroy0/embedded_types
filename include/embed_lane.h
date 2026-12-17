@@ -211,12 +211,15 @@ typedef struct
  *
  * @param[in] args The parameters, as EmbedLaneMaskFirstCfg holds them [BORROWS].
  * @return         The byte, counted from the first.
- * @note The trailing zero count where the compiler has it, else the lowest bit isolated and placed by six masked
- *       steps.
+ * @note The device's first set bit on the device. The trailing zero count where the host compiler has it. Else the
+ *       lowest bit isolated and placed by six masked steps.
  */
 EMBED_HOST_DEVICE EMBED_INLINE embed_u32 embed_lane_mask_first(const EmbedLaneMaskFirstCfg *args)
 {
-#if EMBED_HAS_BUILTIN(__builtin_ctzll)
+#if defined(__CUDA_ARCH__)
+    // Explicit casts give the mask to the device's call as its signed operand, and read its place, 1 to 64, as unsigned
+    return (embed_u32)(__ffsll((long long)args->mask) - 1);
+#elif EMBED_HAS_BUILTIN(__builtin_ctzll)
     // Explicit casts widen the mask to the builtin's operand and read its count, below 64, as unsigned
     return (embed_u32)__builtin_ctzll((unsigned long long)args->mask);
 #else
