@@ -654,23 +654,23 @@ typedef struct
  */
 EMBED_HOST_DEVICE EMBED_INLINE embed_lane_mask embed_lane_bytes_equal(const EmbedLaneBytesEqualCfg *args)
 {
-    embed_lane_mask equal_bits = 0u;
+    embed_lane_mask mask = 0u;
 #if EMBED_LANE_VECTOR
     // Explicit casts view each lane as its bytes, and read the signed bytes of the compare, 0 or -1, as 0 or 0xFF
     const embed_lane_bytes equal = (embed_lane_bytes)((embed_lane_bytes)args->one == (embed_lane_bytes)args->other);
 #if EMBED_HAS_BYTE_MASK_256 && (EMBED_LANE_BITS == 256)
     // Explicit casts read the builtin's int as the 32 unsigned bits it holds
-    equal_bits = (embed_lane_mask)(embed_u32)EMBED_BYTE_MASK_256((embed_lane_chars)equal);
+    mask = (embed_lane_mask)(embed_u32)EMBED_BYTE_MASK_256((embed_lane_chars)equal);
 #elif EMBED_HAS_BYTE_MASK_128 && (EMBED_LANE_BITS == 128)
     // Explicit casts read the builtin's int as the 16 unsigned bits it holds
-    equal_bits = (embed_lane_mask)(embed_u32)EMBED_BYTE_MASK_128((embed_lane_chars)equal);
+    mask = (embed_lane_mask)(embed_u32)EMBED_BYTE_MASK_128((embed_lane_chars)equal);
 #else
     // Explicit cast views the bytes as the 32-bit lanes again, and the and keeps one bit of each byte
     const embed_lane bits = (embed_lane)equal & EMBED_CALL(embed_lane_fill_u32, EmbedLaneFillU32Cfg, 0x01010101u);
     const embed_lane nibbles =
         (bits * EMBED_CALL(embed_lane_fill_u32, EmbedLaneFillU32Cfg, EMBED_LANE_NIBBLE_GATHER)) >> 24u;
     // Explicit cast widens the four bits of each 32-bit lane to the mask, before the shift to their place
-#define EMBED_LANE_NIBBLE_WORD(at_) equal_bits |= (embed_lane_mask)nibbles[at_] << (4u * (at_));
+#define EMBED_LANE_NIBBLE_WORD(at_) mask |= (embed_lane_mask)nibbles[at_] << (4u * (at_));
     EMBED_LANE_WORDS(EMBED_LANE_NIBBLE_WORD)
 #undef EMBED_LANE_NIBBLE_WORD
 #endif
@@ -682,12 +682,12 @@ EMBED_HOST_DEVICE EMBED_INLINE embed_lane_mask embed_lane_bytes_equal(const Embe
         (args->one.at[at_] ^ args->other.at[at_]) | 0x7f7f7f7fu)) >>                                                   \
      7u)
 #define EMBED_LANE_EQUAL_WORD(at_)                                                                                     \
-    equal_bits |= (embed_lane_mask)((EMBED_LANE_ZERO_BYTES(at_) * EMBED_LANE_NIBBLE_GATHER) >> 24u) << (4u * (at_));
+    mask |= (embed_lane_mask)((EMBED_LANE_ZERO_BYTES(at_) * EMBED_LANE_NIBBLE_GATHER) >> 24u) << (4u * (at_));
     EMBED_LANE_WORDS(EMBED_LANE_EQUAL_WORD)
 #undef EMBED_LANE_EQUAL_WORD
 #undef EMBED_LANE_ZERO_BYTES
 #endif
-    return equal_bits;
+    return mask;
 }
 
 /** @brief The parameters of embed_lane_bytes_zero. */
