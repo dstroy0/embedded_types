@@ -13,11 +13,12 @@ authors:
       family-names: Quigg
       email: dquigg123@gmail.com
       alias: dstroy0
+      orcid: "https://orcid.org/0009-0009-8668-2308"
 repository-code: "https://github.com/dstroy0/embedded_types"
 url: "https://github.com/dstroy0/embedded_types"
 license-url: "https://github.com/dstroy0/embedded_types/blob/main/docs/licensing.md"
-version: 3.1.0
-date-released: "2026-11-11"
+version: 5.0.0
+date-released: "2026-12-27"
 keywords:
     - types
     - fixed-width
