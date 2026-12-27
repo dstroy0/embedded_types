@@ -979,4 +979,15 @@ EMBED_STATIC_ASSERT((EMBED_TARGET == EMBED_TARGET_HOST) || (EMBED_TARGET == EMBE
 /** @brief Asserts that EMBED_NULL_ZERO_BITS is 0 or 1, and so each test of it with #if has one of two answers. */
 EMBED_STATIC_ASSERT((EMBED_NULL_ZERO_BITS == 0) || (EMBED_NULL_ZERO_BITS == 1), "EMBED_NULL_ZERO_BITS must be 0 or 1");
 
+/**
+ * @brief The offset in bytes of member_ in the struct or union Type_, as a constant expression.
+ *
+ * @param[in] Type_   The struct or union type that holds member_.
+ * @param[in] member_ The name of the member.
+ * @return            The offset in bytes, of the type that sizeof gives.
+ * @note A consumer writes this in a static assertion or in an address. This header is then the only one that
+ *       includes a header of the C library for it.
+ */
+#define EMBED_OFFSETOF(Type_, member_) offsetof(Type_, member_)
+
 #endif

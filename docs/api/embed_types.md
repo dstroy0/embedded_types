@@ -132,6 +132,20 @@ The index type, [`EMBED_INDEX_BITS`](#EMBED_INDEX_BITS) wide, for every offset a
 
 > **Note:** [`EMBED_CAT`](embed_compiler_directives.md#EMBED_CAT) pastes the width onto the stem of the name, as for [`embed_word`](#embed_word).
 
+### `embed_address` { #embed_address }
+
+```c
+typedef uintptr_t embed_address;
+```
+
+The unsigned integer that holds an address, as wide as the pointer of the target.
+
+> **Note:** This type is not [`embed_word`](#embed_word). A build can define [`EMBED_WORD_BITS`](#EMBED_WORD_BITS) narrower than the pointer, and a word then cuts an address. This type has the width of the pointer in each build.
+
+> **Note:** A consumer casts an address to this type to test its alignment, or to take the distance between two addresses.
+
+> _**Warning:**_ C11 makes `uintptr_t` optional. On a target that has none, this typedef fails to compile.
+
 ### `embed_raw_word` { #embed_raw_word }
 
 ```c
@@ -428,6 +442,14 @@ EMBED_STATIC_ASSERT(sizeof(embed_index) <= sizeof(embed_word), "an index must fi
 ```
 
 Asserts [`embed_index`](#embed_index) is no larger than [`embed_word`](#embed_word).
+
+### `sizeof(embed_address) == sizeof(void *)`
+
+```c
+EMBED_STATIC_ASSERT(sizeof(embed_address) == sizeof(void *), "embed_address must have the size of a pointer");
+```
+
+Asserts [`embed_address`](#embed_address) has the size of a pointer, and so it holds each address whole.
 
 ### `sizeof(EmbedEnumProbe) == 1`
 

@@ -20,8 +20,6 @@
 #ifndef EMBED_DISPATCH_LAYOUT_H
 #define EMBED_DISPATCH_LAYOUT_H
 
-#include <stddef.h>
-
 #include "embed_compiler_directives.h"
 
 EMBED_BEGIN_DECLS
@@ -37,15 +35,15 @@ EMBED_BEGIN_DECLS
 /**
  * @brief Asserts one member sits at a given dispatch slot.
  *
- * @param[in] Table_  Struct type passed to offsetof.
- * @param[in] member_ Member name passed to offsetof.
+ * @param[in] Table_  Struct type passed to EMBED_OFFSETOF.
+ * @param[in] member_ Member name passed to EMBED_OFFSETOF.
  * @param[in] slot_   Index, cast to size_t and multiplied by EMBED_FUNCTION_POINTER_BYTES.
  * @note Each EMBED_TABLE_SLOTS_N line below expands to this one check.
  * @note The assertion message holds Table_, member_, and slot_ as strings. A failure names the
  *       table, the member, and the index where the member should be.
  */
 #define EMBED_TABLE_SLOT(Table_, member_, slot_)                                                                       \
-    EMBED_STATIC_ASSERT(offsetof(Table_, member_) == (size_t)(slot_) * EMBED_FUNCTION_POINTER_BYTES,                   \
+    EMBED_STATIC_ASSERT(EMBED_OFFSETOF(Table_, member_) == (size_t)(slot_) * EMBED_FUNCTION_POINTER_BYTES,             \
                         #Table_ "." #member_ " is not at dispatch slot " #slot_)
 
 /**

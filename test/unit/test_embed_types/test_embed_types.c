@@ -115,6 +115,24 @@ void test_the_index_fits_the_register_and_is_two_or_four_bytes(void)
 }
 
 /**
+ * @brief Checks that an address goes into embed_address and comes back whole, and that the type has the width of a
+ *        pointer.
+ *
+ * @note uintptr_t comes from the compiler, so the check of the width does not compare the library with itself. The
+ *       check holds in a build that defines EMBED_WORD_BITS too, where the word is narrower than the pointer.
+ */
+void test_an_address_goes_into_its_type_and_comes_back_whole(void)
+{
+    const embed_u8 bytes[2] = {1u, 2u};
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(sizeof(uintptr_t), sizeof(embed_address),
+                                     "embed_address is the width of a pointer");
+    // The cast takes the address to its integer, and C gives back the same pointer from that integer
+    const embed_address held = (embed_address)(const void *)&bytes[1];
+    TEST_ASSERT_EQUAL_PTR_MESSAGE(&bytes[1], (const void *)held, "the address comes back whole");
+    TEST_ASSERT_TRUE_MESSAGE((embed_address)-1 > 0, "embed_address is unsigned");
+}
+
+/**
  * @brief Checks that the boolean normalizes any nonzero to one.
  *
  * @note A plain eight-bit alias would not normalize. Two values that are both true have to compare

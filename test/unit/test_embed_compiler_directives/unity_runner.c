@@ -22,6 +22,7 @@ extern void test_the_weak_default_links_as_itself(void);
 extern void test_a_weak_zero_reads_the_definition_that_replaces_it(void);
 extern void test_the_declaration_guards_leave_a_c_declaration_intact(void);
 extern void test_an_unreferenced_marked_definition_compiles_quietly(void);
+extern void test_the_offset_macro_counts_the_bytes_in_front_of_a_member(void);
 
 
 /*=======Mock Management=====*/
@@ -82,7 +83,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 /*=======MAIN=====*/
 int main(void)
 {
-  UnityBegin("/home/dstroy0/orior/includes/embedded_types/test/unit/test_embed_compiler_directives/test_embed_compiler_directives.c");
+  UnityBegin("D:/git_project/repos/owned/public/embedded_types/test/unit/test_embed_compiler_directives\\test_embed_compiler_directives.c");
   run_test(test_every_feature_gate_carries_a_value_of_zero_or_one, "test_every_feature_gate_carries_a_value_of_zero_or_one", 244);
   run_test(test_the_static_assertion_compiles_at_file_and_block_scope, "test_the_static_assertion_compiles_at_file_and_block_scope", 261);
   run_test(test_the_feature_tests_evaluate_to_zero_for_an_unknown_name, "test_the_feature_tests_evaluate_to_zero_for_an_unknown_name", 277);
@@ -97,6 +98,7 @@ int main(void)
   run_test(test_a_weak_zero_reads_the_definition_that_replaces_it, "test_a_weak_zero_reads_the_definition_that_replaces_it", 474);
   run_test(test_the_declaration_guards_leave_a_c_declaration_intact, "test_the_declaration_guards_leave_a_c_declaration_intact", 486);
   run_test(test_an_unreferenced_marked_definition_compiles_quietly, "test_an_unreferenced_marked_definition_compiles_quietly", 498);
+  run_test(test_the_offset_macro_counts_the_bytes_in_front_of_a_member, "test_the_offset_macro_counts_the_bytes_in_front_of_a_member", 516);
 
   return UNITY_END();
 }

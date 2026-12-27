@@ -499,3 +499,28 @@ void test_an_unreferenced_marked_definition_compiles_quietly(void)
 {
     TEST_PASS_MESSAGE("unreferenced_probe_table is defined, marked EMBED_UNUSED, and never named again");
 }
+
+/** @brief A struct whose second member has padding before it on each target with a 32-bit alignment. */
+typedef struct
+{
+    uint8_t first;   /**< The member at offset 0. */
+    uint32_t second; /**< The member after the padding. */
+} OffsetProbe;
+
+/**
+ * @brief Checks that EMBED_OFFSETOF gives the number of bytes in front of a member.
+ *
+ * @note C puts the first member at offset 0, so that expected value is a literal. The expected value for the
+ *       second member is the distance between two addresses in one object, which is exact arithmetic.
+ */
+void test_the_offset_macro_counts_the_bytes_in_front_of_a_member(void)
+{
+    const OffsetProbe probe = {1u, 2u};
+    const unsigned char *const start = (const unsigned char *)&probe;
+    const unsigned char *const second = (const unsigned char *)&probe.second;
+    // The distance is not negative, because the second member follows the start of the struct
+    const uint64_t distance = (uint64_t)(second - start);
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(0u, EMBED_OFFSETOF(OffsetProbe, first), "the first member is at offset 0");
+    TEST_ASSERT_EQUAL_UINT64_MESSAGE(distance, EMBED_OFFSETOF(OffsetProbe, second),
+                                     "the offset of the second member is its distance from the start");
+}

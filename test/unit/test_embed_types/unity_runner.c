@@ -12,6 +12,7 @@ extern void test_the_widths_are_the_widths_they_are_named_for(void);
 extern void test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not(void);
 extern void test_the_word_matches_the_pointer_it_was_derived_from(void);
 extern void test_the_index_fits_the_register_and_is_two_or_four_bytes(void);
+extern void test_an_address_goes_into_its_type_and_comes_back_whole(void);
 extern void test_the_boolean_normalizes_every_nonzero_to_one(void);
 extern void test_a_raw_word_reads_from_an_odd_address(void);
 extern void test_a_stored_count_reads_back_each_count_that_a_set_writes(void);
@@ -80,9 +81,10 @@ int main(void)
   run_test(test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not, "test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not", 68);
   run_test(test_the_word_matches_the_pointer_it_was_derived_from, "test_the_word_matches_the_pointer_it_was_derived_from", 90);
   run_test(test_the_index_fits_the_register_and_is_two_or_four_bytes, "test_the_index_fits_the_register_and_is_two_or_four_bytes", 108);
-  run_test(test_the_boolean_normalizes_every_nonzero_to_one, "test_the_boolean_normalizes_every_nonzero_to_one", 123);
-  run_test(test_a_raw_word_reads_from_an_odd_address, "test_a_raw_word_reads_from_an_odd_address", 151);
-  run_test(test_a_stored_count_reads_back_each_count_that_a_set_writes, "test_a_stored_count_reads_back_each_count_that_a_set_writes", 178);
+  run_test(test_an_address_goes_into_its_type_and_comes_back_whole, "test_an_address_goes_into_its_type_and_comes_back_whole", 124);
+  run_test(test_the_boolean_normalizes_every_nonzero_to_one, "test_the_boolean_normalizes_every_nonzero_to_one", 141);
+  run_test(test_a_raw_word_reads_from_an_odd_address, "test_a_raw_word_reads_from_an_odd_address", 169);
+  run_test(test_a_stored_count_reads_back_each_count_that_a_set_writes, "test_a_stored_count_reads_back_each_count_that_a_set_writes", 196);
 
   return UNITY_END();
 }

@@ -26,14 +26,14 @@ Expands to sizeof(void (\*)(void)).
 
 ```c
 #define EMBED_TABLE_SLOT(Table_, member_, slot_) \
-    EMBED_STATIC_ASSERT(offsetof(Table_, member_) == (size_t)(slot_) * EMBED_FUNCTION_POINTER_BYTES, \
+    EMBED_STATIC_ASSERT(EMBED_OFFSETOF(Table_, member_) == (size_t)(slot_) * EMBED_FUNCTION_POINTER_BYTES, \
                         #Table_ "." #member_ " is not at dispatch slot " #slot_)
 ```
 
 Asserts one member sits at a given dispatch slot.
 
-- `[in]`: `Table_` Struct type passed to offsetof.
-- `[in]`: `member_` Member name passed to offsetof.
+- `[in]`: `Table_` Struct type passed to [`EMBED_OFFSETOF`](embed_compiler_directives.md#EMBED_OFFSETOF).
+- `[in]`: `member_` Member name passed to [`EMBED_OFFSETOF`](embed_compiler_directives.md#EMBED_OFFSETOF).
 - `[in]`: `slot_` Index, cast to `size_t` and multiplied by [`EMBED_FUNCTION_POINTER_BYTES`](#EMBED_FUNCTION_POINTER_BYTES).
 
 > **Note:** Each `EMBED_TABLE_SLOTS_N` line below expands to this one check.

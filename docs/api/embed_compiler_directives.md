@@ -1065,6 +1065,21 @@ Set to 1 where the null pointer is all zero bits, 0 otherwise.
 
 > _**Warning:**_ This header defines nothing where the build defines [`EMBED_NULL_ZERO_BITS`](#EMBED_NULL_ZERO_BITS) first.
 
+### `EMBED_OFFSETOF` { #EMBED_OFFSETOF }
+
+```c
+#define EMBED_OFFSETOF(Type_, member_) offsetof(Type_, member_)
+```
+
+The offset in bytes of `member_` in the struct or union `Type_`, as a constant expression.
+
+- `[in]`: `Type_` The struct or union type that holds `member_`.
+- `[in]`: `member_` The name of the member.
+
+\*\*Returns:\*\* The offset in bytes, of the type that sizeof gives.
+
+> **Note:** A consumer writes this in a static assertion or in an address. This header is then the only one that includes a header of the C library for it.
+
 ## Assertions
 
 ### `(EMBED_NULL_ZERO_BITS == 0) || (EMBED_NULL_ZERO_BITS == 1)`
