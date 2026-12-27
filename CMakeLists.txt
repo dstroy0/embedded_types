@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.16)
 
 project(
   embedded_types
-  VERSION 5.0.0
+  VERSION 5.0.1
   DESCRIPTION "Fixed widths, a machine word, and the compile-time machinery a C11 embedded library is written in"
   LANGUAGES C)
 

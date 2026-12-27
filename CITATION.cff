@@ -17,7 +17,7 @@ authors:
 repository-code: "https://github.com/dstroy0/embedded_types"
 url: "https://github.com/dstroy0/embedded_types"
 license-url: "https://github.com/dstroy0/embedded_types/blob/main/docs/licensing.md"
-version: 5.0.0
+version: 5.0.1
 date-released: "2026-12-27"
 keywords:
     - types
