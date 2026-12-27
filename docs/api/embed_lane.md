@@ -119,8 +119,8 @@ The parameters of [`embed_lane_mask_before`](#embed_lane_mask_before).
 #if EMBED_LANE_PLAIN
 typedef union
 {
-    embed_lane lane;                                         /**< The lane. */
-    embed_word words[EMBED_LANE_BYTES / sizeof(embed_word)]; /**< The same bytes as words. */
+    embed_lane lane;                                               /**< The lane. */
+    embed_word words[EMBED_LANE_BYTES / EMBED_SIZEOF(embed_word)]; /**< The same bytes as words. */
 } embed_lane_words;
 #endif
 ```

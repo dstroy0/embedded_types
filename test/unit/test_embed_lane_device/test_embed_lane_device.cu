@@ -197,7 +197,7 @@ extern "C" int embed_lane_device_present(void)
 extern "C" int embed_lane_device_bits(embed_u32 *bits)
 {
     DeviceSpan out;
-    cudaError_t status = span_take(&out, nullptr, sizeof(*bits));
+    cudaError_t status = span_take(&out, nullptr, EMBED_SIZEOF(*bits));
     if (status == cudaSuccess)
     {
         lane_bits_kernel<<<1, 1>>>(static_cast<embed_u32 *>(out.at));
@@ -321,15 +321,15 @@ extern "C" int embed_lane_device_masks(const embed_u8 *one, const embed_u8 *othe
     }
     if (status == cudaSuccess)
     {
-        status = span_take(&out_equal, nullptr, lanes * sizeof(embed_u64));
+        status = span_take(&out_equal, nullptr, lanes * EMBED_SIZEOF(embed_u64));
     }
     if (status == cudaSuccess)
     {
-        status = span_take(&out_zero, nullptr, lanes * sizeof(embed_u64));
+        status = span_take(&out_zero, nullptr, lanes * EMBED_SIZEOF(embed_u64));
     }
     if (status == cudaSuccess)
     {
-        status = span_take(&out_first, nullptr, lanes * sizeof(embed_u32));
+        status = span_take(&out_first, nullptr, lanes * EMBED_SIZEOF(embed_u32));
     }
     if (status == cudaSuccess)
     {

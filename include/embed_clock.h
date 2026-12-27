@@ -246,12 +246,12 @@ EMBED_STATIC_ASSERT((EMBED_ARCH_ARM + EMBED_ARCH_RISCV + EMBED_ARCH_XTENSA + EMB
 /**
  * @brief Bits in a general purpose register of this architecture.
  *
- * @note The width of a pointer, read from UINTPTR_MAX. A host is the machine that runs the suites, and
- *       this is the value that it gives.
+ * @note The width of a pointer, read from EMBED_ADDRESS_MAX. A host is the machine that runs the suites,
+ *       and this is the value that it gives.
  */
-#if UINTPTR_MAX > 0xFFFFFFFFu
+#if EMBED_ADDRESS_MAX > 0xFFFFFFFFu
 #define EMBED_REGISTER_BITS 64u
-#elif UINTPTR_MAX > 0xFFFFu
+#elif EMBED_ADDRESS_MAX > 0xFFFFu
 #define EMBED_REGISTER_BITS 32u
 #else
 #define EMBED_REGISTER_BITS 16u

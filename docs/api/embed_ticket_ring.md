@@ -36,9 +36,9 @@ typedef struct
     embed_atomic_word stamp; /**< The stamp with the flag bits of the transitions that completed. */
     void *job;               /**< The job [BORROWS]. */
 } EmbedTicketRingSlot;
-EMBED_STATIC_ASSERT(sizeof(EmbedTicketRingSlot) ==
-                        2u *
-                            ((sizeof(embed_atomic_word) > sizeof(void *)) ? sizeof(embed_atomic_word) : sizeof(void *)),
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTicketRingSlot) == 2u * ((EMBED_SIZEOF(embed_atomic_word) > EMBED_SIZEOF(void *))
+                                                                   ? EMBED_SIZEOF(embed_atomic_word)
+                                                                   : EMBED_SIZEOF(void *)),
                     "a slot is two of its wider member: the stamp word and the job pointer");
 ```
 

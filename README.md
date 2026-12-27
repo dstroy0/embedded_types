@@ -133,6 +133,12 @@ under nvcc and nothing on another compiler.
 zero bits, and so a fill of zero bytes leaves a table of pointers null. A port to a part with another
 null pointer defines both.
 
+No header includes a header of the C library. The exact-width integers, `embed_size` and
+`embed_address` take their types from the macros that GCC and clang predefine, and from the types of
+MSVC. `EMBED_SIZE_MAX` and `EMBED_ADDRESS_MAX` are the largest size and address. `EMBED_SIZEOF`,
+`EMBED_ALIGNOF` and `EMBED_OFFSETOF` give an `embed_size`, and a consumer writes them in place of
+`sizeof`, `_Alignof` and `offsetof`. `EMBED_NULL` takes the place of `NULL`.
+
 Under nvcc, one definition of each atomic and lane function compiles into the host pass and the
 device pass. A kernel calls the same function that a host walk calls.
 
@@ -142,7 +148,7 @@ The target sets three widths, and a build can set each one on the command line.
 
 | width                    | macro              | source                                                                                                                                                       |
 | ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| the word, `embed_word`   | `EMBED_WORD_BITS`  | `UINTPTR_MAX`: 64, 32 or 16, and `#error` for any other value                                                                                                |
+| the word, `embed_word`   | `EMBED_WORD_BITS`  | `EMBED_ADDRESS_MAX`: 64, 32 or 16, and `#error` for any other value                                                                                          |
 | the index, `embed_index` | `EMBED_INDEX_BITS` | 16 where the word is 16 bits, and 32 above it                                                                                                                |
 | the lane, `embed_lane`   | `EMBED_LANE_BITS`  | the widest vector register: 512 under AVX-512, 256 under AVX2 and on a CUDA device, 128 under SSE2 or NEON, and 64 or 32 where the target has no vector unit |
 
@@ -172,7 +178,7 @@ Each function takes one parameter, a pointer to a `const` Cfg of its own. The Cf
 
 ```c
 const unsigned int place = EMBED_CALL(embed_turnstile_table.enter, EmbedTurnstileEnterCfg, .set = &set,
-                                      .address = (embed_atomic_uptr_value)(uintptr_t)&worker);
+                                      .address = (embed_atomic_uptr_value)(embed_address)&worker);
 ```
 
 Each header has a dispatch table of its public functions, a `static const` struct of function pointers. `EMBED_TABLE_LAYOUT` asserts the slots of each table. The optimizer folds a call through a table to a direct call. Link-time optimization does the same across translation units. This build turns it on with `EMBEDDED_TYPES_LTO`, and a consumer sets `-flto` or `CMAKE_INTERPROCEDURAL_OPTIMIZATION` for its own build.
@@ -188,13 +194,13 @@ In C++, `EMBED_CALL` builds a braced temporary. Before C++20, its initializers g
 | `embed_atomic_u32`   | 32 bits, on every arm                                                     |
 | `embed_atomic_u64`   | 64 bits, where `EMBED_ATOMIC_HAS_64` is 1                                 |
 | `embed_atomic_word`  | 64 bits on a word of 64 bits, and 32 bits below it                        |
-| `embed_atomic_usize` | the width of `size_t`                                                     |
-| `embed_atomic_uptr`  | the width of `uintptr_t`                                                  |
+| `embed_atomic_usize` | the width of `embed_size`                                                 |
+| `embed_atomic_uptr`  | the width of `embed_address`                                              |
 | `embed_stored_u64`   | 64 bits: one `embed_u64`, or two `embed_u32` halves on an embedded target |
 
 No arm has an atomic word of 16 bits. So a word of 16 bits has an `embed_atomic_word` of 32 bits,
-and its lane words are 32 bits. Where `EMBED_ATOMIC_HAS_64` is 0, a word, a `size_t` or a
-`uintptr_t` of 64 bits stops the build at an `#error`.
+and its lane words are 32 bits. Where `EMBED_ATOMIC_HAS_64` is 0, a word, an `embed_size` or an
+`embed_address` of 64 bits stops the build at an `#error`.
 
 ### The host hooks
 
@@ -238,7 +244,7 @@ generation rolls after 2^n counts, with n its width.
 
 Each transition of a slot takes an input stamp with its flag field clear. It answers in
 `found_stamp` the stamp that the compare found in the slot. The check folds the job pointer at the
-width of `uintptr_t`, so it holds on a pointer of 16, 32 or 64 bits.
+width of `embed_address`, so it holds on a pointer of 16, 32 or 64 bits.
 
 ### What a build can set
 
@@ -246,7 +252,7 @@ A build defines each of these ahead of the first header that it includes.
 
 | macro                          | default                                                                                                       | what it sets                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `EMBED_WORD_BITS`              | the width of `UINTPTR_MAX`                                                                                    | the word                                                      |
+| `EMBED_WORD_BITS`              | the width of `EMBED_ADDRESS_MAX`                                                                              | the word                                                      |
 | `EMBED_INDEX_BITS`             | 32, or 16 on a word of 16 bits                                                                                | the index                                                     |
 | `EMBED_LANE_BITS`              | the widest vector register                                                                                    | the lane                                                      |
 | `EMBED_LANE_PORTABLE`          | 0                                                                                                             | 1 takes the portable arm of the lane on any target            |
@@ -304,7 +310,7 @@ and permits access through an alias. C does not define a read through the plain 
 address that is not a multiple of the word width.
 
 `EMBED_TABLE_LAYOUT` emits one static assertion for the byte offset of each member, and one for
-`sizeof(ScanNs)`. The build fails where the list leaves out a member, or where the compiler puts
+`EMBED_SIZEOF(ScanNs)`. The build fails where the list leaves out a member, or where the compiler puts
 bytes between two members.
 
 ## Use in a build

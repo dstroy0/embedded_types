@@ -4,14 +4,14 @@ Three widths come from the target: the word, the index and the lane. The compile
 
 ## The word
 
-The width of the word comes from `UINTPTR_MAX`, which the compiler supplies.
+The width of the word comes from `EMBED_ADDRESS_MAX`, which the compiler supplies.
 
-| `UINTPTR_MAX`        | [`EMBED_WORD_BITS`](api/embed_types.md#EMBED_WORD_BITS) |
+| `EMBED_ADDRESS_MAX`  | [`EMBED_WORD_BITS`](api/embed_types.md#EMBED_WORD_BITS) |
 | -------------------- | ------------------------------------------------------- |
 | `0xFFFFFFFFFFFFFFFF` | 64                                                      |
 | `0xFFFFFFFF`         | 32                                                      |
 | `0xFFFF`             | 16                                                      |
-| absent, or any other | `#error`                                                |
+| any other            | `#error`                                                |
 
 Define `EMBED_WORD_BITS` on the command line to set the width yourself. The header then sets `EMBED_WORD_BITS_WAS_OVERRIDDEN` to 1. Where the header derives the width, the flag is 0.
 
@@ -23,7 +23,7 @@ An offset does not need the full width of the register, so the index has its own
 
 ## The lane
 
-The word is the register, and each count, mask and carry runs in it. The lane is the widest vector register of the target. Its width comes from the instruction set macros of the compiler, as the width of the word comes from `UINTPTR_MAX`. A bulk pass over memory steps one lane at a time: a copy, a fill, a compare, a blend of pixels. A build for a wider register widens each pass, with no edit to the code.
+The word is the register, and each count, mask and carry runs in it. The lane is the widest vector register of the target. Its width comes from the instruction set macros of the compiler, as the width of the word comes from `EMBED_ADDRESS_MAX`. A bulk pass over memory steps one lane at a time: a copy, a fill, a compare, a blend of pixels. A build for a wider register widens each pass, with no edit to the code.
 
 | target                                | [`EMBED_LANE_BITS`](api/embed_lane.md#EMBED_LANE_BITS) |
 | ------------------------------------- | ------------------------------------------------------ |

@@ -73,7 +73,7 @@ ring.
 
 The suites under `test/unit/`, one for each header, cover what a static assertion does not reach:
 
-- **Signedness.** A typedef of the wrong signedness has the right size, and `sizeof` passes either
+- **Signedness.** A typedef of the wrong signedness has the right size, and `EMBED_SIZEOF` passes either
   way. Each case casts `-1` to the alias and tests the sign of the result.
 - **Boolean normalization.** Each nonzero value converts to 1. A plain eight-bit alias retains the
   value that it receives, and two true values can then compare unequal across an API boundary.
@@ -103,10 +103,10 @@ The expected side of an assertion comes from a literal, from the compiler, or fr
 It never comes from the code under test.
 
 A width checked against the macro that made it compares the macro with itself, and it passes at any
-value. `sizeof(embed_u32) == 4u` measures the type against a literal that the standard fixes.
-`sizeof(embed_u32) * 8u == 32u`, where the 32 comes from a macro of that same type, measures the
-type against itself. Where a case needs an independent source, `uintptr_t` comes from the compiler,
-and a shift of literal bytes is exact arithmetic. No case calls the C library.
+value. `EMBED_SIZEOF(embed_u32) == 4u` measures the type against a literal that the standard fixes.
+`EMBED_SIZEOF(embed_u32) * 8u == 32u`, where the 32 comes from a macro of that same type, measures the
+type against itself. Where a case needs an independent source, `uintptr_t` and `size_t` come from the
+headers of the C library, and a shift of literal bytes is exact arithmetic. No case calls the C library.
 
 ## Format
 

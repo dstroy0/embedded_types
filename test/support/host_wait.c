@@ -39,7 +39,7 @@ int embed_word_wait(const EmbedWordWaitCfg *args)
             ? INFINITE
             : EMBED_CALL(host_wait_milliseconds, HostWaitLimitCfg, .nanoseconds = args->nanoseconds);
 
-    (void)WaitOnAddress(&args->word->value, &compare_value, sizeof(compare_value), timeout_ms);
+    (void)WaitOnAddress(&args->word->value, &compare_value, EMBED_SIZEOF(compare_value), timeout_ms);
     return EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = args->word) != args->old_value;
 }
 
@@ -98,19 +98,20 @@ int embed_word_wait(const EmbedWordWaitCfg *args)
     // The futex compares 32 bits. On this little-endian host that is the whole word of 32 bits, or the low half of a
     // word of 64 bits. Those bits hold the state bits of the lane word and the low bits of its generation. The sleeper
     // tests the whole word again after the wake. The system call takes the address of an atomic word as a plain
-    // pointer. The address goes through uintptr_t, so no cast removes the qualifier.
+    // pointer. The address goes through embed_address, so no cast removes the qualifier.
     const struct timespec span = EMBED_CALL(host_wait_timespec, HostWaitLimitCfg, .nanoseconds = args->nanoseconds);
-    (void)syscall(SYS_futex, (void *)(uintptr_t)&args->word->value, FUTEX_WAIT_PRIVATE, (unsigned int)args->old_value,
-                  (args->nanoseconds == EMBED_WAIT_INFINITE) ? NULL : &span, NULL, 0);
+    (void)syscall(SYS_futex, (void *)(embed_address)&args->word->value, FUTEX_WAIT_PRIVATE,
+                  (unsigned int)args->old_value, (args->nanoseconds == EMBED_WAIT_INFINITE) ? NULL : &span, NULL, 0);
 #elif defined(__APPLE__)
     // __ulock_wait takes microseconds in 32 bits, 0 for no end. The limit rounds up.
     const uint32_t timeout_us =
         (args->nanoseconds == EMBED_WAIT_INFINITE)
             ? 0u
             : EMBED_CALL(host_wait_microseconds, HostWaitLimitCfg, .nanoseconds = args->nanoseconds);
-    (void)__ulock_wait((sizeof(args->old_value) == 8u ? HOST_ULOCK_COMPARE_AND_WAIT64 : HOST_ULOCK_COMPARE_AND_WAIT) |
-                           HOST_ULOCK_NO_ERRNO,
-                       (void *)(uintptr_t)&args->word->value, (uint64_t)args->old_value, timeout_us);
+    (void)__ulock_wait(
+        (EMBED_SIZEOF(args->old_value) == 8u ? HOST_ULOCK_COMPARE_AND_WAIT64 : HOST_ULOCK_COMPARE_AND_WAIT) |
+            HOST_ULOCK_NO_ERRNO,
+        (void *)(embed_address)&args->word->value, (uint64_t)args->old_value, timeout_us);
 #else
     // A host with no address wait sleeps the limit, or one millisecond for no end, and the caller tests again
     const embed_u64 sleep_ns = (args->nanoseconds == EMBED_WAIT_INFINITE) ? 1000000ULL : (embed_u64)args->nanoseconds;
@@ -127,12 +128,12 @@ int embed_word_wait(const EmbedWordWaitCfg *args)
 void embed_word_wake(const EmbedWordWakeCfg *args)
 {
 #if defined(__linux__)
-    (void)syscall(SYS_futex, (void *)(uintptr_t)&args->word->value, FUTEX_WAKE_PRIVATE, INT_MAX, NULL, NULL, 0);
+    (void)syscall(SYS_futex, (void *)(embed_address)&args->word->value, FUTEX_WAKE_PRIVATE, INT_MAX, NULL, NULL, 0);
 #elif defined(__APPLE__)
     const uint32_t operation =
-        (sizeof(embed_atomic_word_value) == 8u) ? HOST_ULOCK_COMPARE_AND_WAIT64 : HOST_ULOCK_COMPARE_AND_WAIT;
+        (EMBED_SIZEOF(embed_atomic_word_value) == 8u) ? HOST_ULOCK_COMPARE_AND_WAIT64 : HOST_ULOCK_COMPARE_AND_WAIT;
 
-    (void)__ulock_wake(operation | HOST_ULOCK_WAKE_ALL | HOST_ULOCK_NO_ERRNO, (void *)(uintptr_t)&args->word->value,
+    (void)__ulock_wake(operation | HOST_ULOCK_WAKE_ALL | HOST_ULOCK_NO_ERRNO, (void *)(embed_address)&args->word->value,
                        0u);
 #else
     (void)args->word;

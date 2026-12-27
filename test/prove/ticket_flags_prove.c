@@ -194,7 +194,7 @@ int main(void)
     const uintptr_t job_bits = nondet_uptr();
     const unsigned int flip_place = nondet_uint();
     const unsigned int flip_distance = nondet_uint();
-    const unsigned int pointer_bits = 8u * (unsigned int)sizeof(uintptr_t);
+    const unsigned int pointer_bits = 8u * (unsigned int)EMBED_SIZEOF(embed_address);
 
     PROVE_ASSUME(flip_place < pointer_bits);
     PROVE_ASSERT(prove_check(job_bits ^ ((uintptr_t)1u << flip_place)) != prove_check(job_bits),

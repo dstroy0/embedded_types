@@ -114,9 +114,9 @@ typedef struct
     embed_atomic_word stamp; /**< The stamp with the flag bits of the transitions that completed. */
     void *job;               /**< The job [BORROWS]. */
 } EmbedTicketRingSlot;
-EMBED_STATIC_ASSERT(sizeof(EmbedTicketRingSlot) ==
-                        2u *
-                            ((sizeof(embed_atomic_word) > sizeof(void *)) ? sizeof(embed_atomic_word) : sizeof(void *)),
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTicketRingSlot) == 2u * ((EMBED_SIZEOF(embed_atomic_word) > EMBED_SIZEOF(void *))
+                                                                   ? EMBED_SIZEOF(embed_atomic_word)
+                                                                   : EMBED_SIZEOF(void *)),
                     "a slot is two of its wider member: the stamp word and the job pointer");
 
 /** @brief A ring: its index mask, 2^shift - 1, on a cache line of its own, and its slot array. */
@@ -236,20 +236,20 @@ typedef struct
 EMBED_INLINE embed_word embed_ticket_job_check(const EmbedTicketJobCheckCfg *args)
 {
     // Explicit cast carries the pointer as an integer for the fold
-    uintptr_t bits = (uintptr_t)args->job;
+    embed_address bits = (embed_address)args->job;
 
-    for (uintptr_t fold_shift = 7u * sizeof(uintptr_t); fold_shift >= 7u; fold_shift /= 2u)
+    for (embed_address fold_shift = 7u * EMBED_SIZEOF(embed_address); fold_shift >= 7u; fold_shift /= 2u)
     {
         bits ^= bits >> fold_shift;
     }
 
-    const uintptr_t residue_0 = bits & 1u;
-    const uintptr_t residue_1 = (bits >> 1u) & 1u;
-    const uintptr_t residue_2 = (bits >> 2u) & 1u;
-    const uintptr_t residue_3 = (bits >> 3u) & 1u;
-    const uintptr_t residue_4 = (bits >> 4u) & 1u;
-    const uintptr_t residue_5 = (bits >> 5u) & 1u;
-    const uintptr_t residue_6 = (bits >> 6u) & 1u;
+    const embed_address residue_0 = bits & 1u;
+    const embed_address residue_1 = (bits >> 1u) & 1u;
+    const embed_address residue_2 = (bits >> 2u) & 1u;
+    const embed_address residue_3 = (bits >> 3u) & 1u;
+    const embed_address residue_4 = (bits >> 4u) & 1u;
+    const embed_address residue_5 = (bits >> 5u) & 1u;
+    const embed_address residue_6 = (bits >> 6u) & 1u;
 
     // Explicit cast narrows the remainder, three bits, to the word
     return (embed_word)((residue_0 ^ residue_3 ^ residue_5 ^ residue_6) |
@@ -522,7 +522,7 @@ EMBED_INLINE embed_bool embed_ticket_ring_job_verify(const EmbedTicketRingJobVer
     const embed_bool match = EMBED_TRUE;
 #endif
 
-    *args->job = match ? read_job : NULL;
+    *args->job = match ? read_job : EMBED_NULL;
     *args->found_stamp = match ? args->current_stamp : (args->current_stamp | EMBED_TICKET_RESERVED_BIT);
     return match;
 }
@@ -569,7 +569,7 @@ EMBED_INLINE embed_bool embed_ticket_ring_pop(const EmbedTicketRingPopCfg *args)
 
     if (!success)
     {
-        *args->job = NULL;
+        *args->job = EMBED_NULL;
         return EMBED_FALSE;
     }
     return EMBED_CALL(embed_ticket_ring_job_verify, EmbedTicketRingJobVerifyCfg, slot, current_stamp, args->job,
@@ -613,7 +613,7 @@ EMBED_INLINE embed_bool embed_ticket_ring_replay(const EmbedTicketRingReplayCfg 
 
     if (!success)
     {
-        *args->job = NULL;
+        *args->job = EMBED_NULL;
         return EMBED_FALSE;
     }
     return EMBED_CALL(embed_ticket_ring_job_verify, EmbedTicketRingJobVerifyCfg, slot, current_stamp, args->job,

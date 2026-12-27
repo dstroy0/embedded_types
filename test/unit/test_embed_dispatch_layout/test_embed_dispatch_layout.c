@@ -372,7 +372,7 @@ void test_each_member_reaches_the_function_it_names(void)
  */
 void test_the_slot_stride_is_the_width_of_a_table_member(void)
 {
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(sizeof(embed_index (*)(void)), EMBED_FUNCTION_POINTER_BYTES,
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(EMBED_SIZEOF(embed_index (*)(void)), EMBED_FUNCTION_POINTER_BYTES,
                                      "the stride is the width of a member of the probe tables");
 }
 
@@ -384,7 +384,7 @@ void test_the_slot_stride_is_the_width_of_a_table_member(void)
  */
 void test_the_table_is_exactly_its_three_pointers(void)
 {
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(3u * EMBED_FUNCTION_POINTER_BYTES, sizeof(ProbeTable),
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(3u * EMBED_FUNCTION_POINTER_BYTES, EMBED_SIZEOF(ProbeTable),
                                      "the table is three pointers wide");
 }
 
@@ -399,9 +399,9 @@ void test_the_table_is_exactly_its_three_pointers(void)
  */
 void test_the_shortest_and_longest_tables_hold_only_their_slots(void)
 {
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(1u * EMBED_FUNCTION_POINTER_BYTES, sizeof(ShortestProbeTable),
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(1u * EMBED_FUNCTION_POINTER_BYTES, EMBED_SIZEOF(ShortestProbeTable),
                                      "the one-member table is one pointer wide");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(24u * EMBED_FUNCTION_POINTER_BYTES, sizeof(LongestProbeTable),
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(24u * EMBED_FUNCTION_POINTER_BYTES, EMBED_SIZEOF(LongestProbeTable),
                                      "the twenty-four-member table is twenty-four pointers wide");
     TEST_ASSERT_EQUAL_size_t_MESSAGE(23u * EMBED_FUNCTION_POINTER_BYTES, offsetof(LongestProbeTable, slot24),
                                      "the last member sits at slot twenty-three");

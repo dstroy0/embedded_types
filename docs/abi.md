@@ -8,18 +8,20 @@ This page states the interface of the eight headers. It covers the types, the ho
 | -------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [`embed_word`](api/embed_types.md#embed_word)                  | `EMBED_WORD_BITS`: 64, 32 or 16                                           |
 | [`embed_index`](api/embed_types.md#embed_index)                | `EMBED_INDEX_BITS`: 32, or 16 on a word of 16 bits                        |
+| [`embed_size`](api/embed_types.md#embed_size)                  | the width of the `size_t` of the target, `EMBED_SIZE_MAX` at most         |
+| [`embed_address`](api/embed_types.md#embed_address)            | the width of a pointer, `EMBED_ADDRESS_MAX` at most                       |
 | [`embed_atomic_u32`](api/embed_atomic.md#embed_atomic_u32)     | 32 bits, on every arm                                                     |
 | [`embed_atomic_u64`](api/embed_atomic.md#embed_atomic_u64)     | 64 bits, where `EMBED_ATOMIC_HAS_64` is 1                                 |
 | [`embed_atomic_word`](api/embed_atomic.md#embed_atomic_word)   | 64 bits on a word of 64 bits, and 32 bits below it                        |
-| [`embed_atomic_usize`](api/embed_atomic.md#embed_atomic_usize) | the width of `size_t`                                                     |
-| [`embed_atomic_uptr`](api/embed_atomic.md#embed_atomic_uptr)   | the width of `uintptr_t`                                                  |
+| [`embed_atomic_usize`](api/embed_atomic.md#embed_atomic_usize) | the width of `embed_size`                                                 |
+| [`embed_atomic_uptr`](api/embed_atomic.md#embed_atomic_uptr)   | the width of `embed_address`                                              |
 | [`embed_stored_u64`](api/embed_types.md#embed_stored_u64)      | 64 bits: one `embed_u64`, or two `embed_u32` halves on an embedded target |
 
 No arm has an atomic word of 16 bits. So a word of 16 bits has an `embed_atomic_word` of 32 bits, and its lane words are 32 bits.
 
 [`embed_stored_u64_get`](api/embed_types.md#embed_stored_u64_get) and [`embed_stored_u64_set`](api/embed_types.md#embed_stored_u64_set) read and write a count in its stored form. On an embedded target each half is one plain load or store of 32 bits, and a set writes the upper half only where it changes.
 
-[`EMBED_ATOMIC_HAS_64`](api/embed_atomic.md#EMBED_ATOMIC_HAS_64) is 0 under MSVC on a 32-bit target, and 1 on every other target. MSVC gives its 64-bit interlocked intrinsics only to its 64-bit targets. Where the macro is 0, the header defines no 64-bit atomic word. Each use of `embed_atomic_u64` then stops the compile of its file, and the error names the cause. A word, a `size_t` or a `uintptr_t` of 64 bits on such a target stops the build at an `#error`.
+[`EMBED_ATOMIC_HAS_64`](api/embed_atomic.md#EMBED_ATOMIC_HAS_64) is 0 under MSVC on a 32-bit target, and 1 on every other target. MSVC gives its 64-bit interlocked intrinsics only to its 64-bit targets. Where the macro is 0, the header defines no 64-bit atomic word. Each use of `embed_atomic_u64` then stops the compile of its file, and the error names the cause. A word, an `embed_size` or an `embed_address` of 64 bits on such a target stops the build at an `#error`.
 
 ## The call
 
@@ -27,7 +29,7 @@ Each function takes one parameter, a pointer to a `const` Cfg of its own. The Cf
 
 ```c
 const unsigned int place = EMBED_CALL(embed_turnstile_table.enter, EmbedTurnstileEnterCfg, .set = &set,
-                                      .address = (embed_atomic_uptr_value)(uintptr_t)&worker);
+                                      .address = (embed_atomic_uptr_value)(embed_address)&worker);
 ```
 
 Each header has a dispatch table of its public functions, a `static const` struct of function pointers. `EMBED_TABLE_LAYOUT` asserts the slots of each table. The optimizer folds a call through a table to a direct call. Link-time optimization does the same across translation units. This build turns it on with `EMBEDDED_TYPES_LTO`, and a consumer sets `-flto` or `CMAKE_INTERPROCEDURAL_OPTIMIZATION` for its own build.
@@ -103,7 +105,7 @@ The flag field holds these fields, from its bit 0 up:
 
 A word of 16 bits has no room for the three fields, and `embed_ticket_ring.h` stops the build there.
 
-Each transition of a slot takes an input stamp with its flag field clear. It answers in `found_stamp` the stamp that the compare found in the slot. [`embed_ticket_job_check`](api/embed_ticket_ring.md#embed_ticket_job_check) folds the job pointer at the width of `uintptr_t`. So the check holds on a pointer of 16, 32 or 64 bits.
+Each transition of a slot takes an input stamp with its flag field clear. It answers in `found_stamp` the stamp that the compare found in the slot. [`embed_ticket_job_check`](api/embed_ticket_ring.md#embed_ticket_job_check) folds the job pointer at the width of `embed_address`. So the check holds on a pointer of 16, 32 or 64 bits.
 
 ## What a build can set
 
@@ -111,7 +113,7 @@ A build defines each of these ahead of the first header that it includes.
 
 | macro                          | default                                                                                                       | what it sets                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `EMBED_WORD_BITS`              | the width of `UINTPTR_MAX`                                                                                    | the word                                                      |
+| `EMBED_WORD_BITS`              | the width of `EMBED_ADDRESS_MAX`                                                                              | the word                                                      |
 | `EMBED_INDEX_BITS`             | 32, or 16 on a word of 16 bits                                                                                | the index                                                     |
 | `EMBED_LANE_BITS`              | the widest vector register                                                                                    | the lane                                                      |
 | `EMBED_LANE_PORTABLE`          | 0                                                                                                             | 1 takes the portable arm of the lane on any target            |

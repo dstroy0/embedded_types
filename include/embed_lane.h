@@ -83,7 +83,7 @@ EMBED_BEGIN_DECLS
 EMBED_STATIC_ASSERT((EMBED_LANE_BITS % 32u) == 0u, "EMBED_LANE_BITS must be whole 32-bit lanes");
 EMBED_STATIC_ASSERT(EMBED_LANE_BITS >= 32u, "EMBED_LANE_BITS must hold at least one 32-bit lane");
 EMBED_STATIC_ASSERT(EMBED_LANE_BITS <= 512u, "EMBED_LANE_BITS must be at max 512: the byte mask holds 64 bytes");
-EMBED_STATIC_ASSERT((EMBED_LANE_BYTES % sizeof(embed_word)) == 0u, "a lane must be whole words");
+EMBED_STATIC_ASSERT((EMBED_LANE_BYTES % EMBED_SIZEOF(embed_word)) == 0u, "a lane must be whole words");
 
 /**
  * @brief word_ expanded one time for each 32-bit lane of the lane, with the place of that lane. So an
@@ -157,7 +157,7 @@ typedef struct
 } embed_lane;
 #endif
 
-EMBED_STATIC_ASSERT(sizeof(embed_lane) == EMBED_LANE_BYTES, "embed_lane must be exactly EMBED_LANE_BYTES wide");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_lane) == EMBED_LANE_BYTES, "embed_lane must be exactly EMBED_LANE_BYTES wide");
 
 #if EMBED_LANE_VECTOR
 /**
@@ -264,8 +264,8 @@ EMBED_HOST_DEVICE EMBED_INLINE embed_lane_mask embed_lane_mask_before(const Embe
  */
 typedef union
 {
-    embed_lane lane;                                         /**< The lane. */
-    embed_word words[EMBED_LANE_BYTES / sizeof(embed_word)]; /**< The same bytes as words. */
+    embed_lane lane;                                               /**< The lane. */
+    embed_word words[EMBED_LANE_BYTES / EMBED_SIZEOF(embed_word)]; /**< The same bytes as words. */
 } embed_lane_words;
 #endif
 
@@ -287,7 +287,7 @@ EMBED_HOST_DEVICE EMBED_INLINE embed_lane embed_lane_load(const EmbedLaneLoadCfg
     embed_lane_words view;
     const embed_raw_word *const from = (const embed_raw_word *)args->at;
 
-    for (size_t place = 0u; place < (EMBED_LANE_BYTES / sizeof(embed_word)); place += 1u)
+    for (embed_size place = 0u; place < (EMBED_LANE_BYTES / EMBED_SIZEOF(embed_word)); place += 1u)
     {
         view.words[place] = from[place];
     }
@@ -339,7 +339,7 @@ EMBED_HOST_DEVICE EMBED_INLINE void embed_lane_put(const EmbedLanePutCfg *args)
     embed_raw_word *const to = (embed_raw_word *)args->destination;
 
     view.lane = args->lane;
-    for (size_t place = 0u; place < (EMBED_LANE_BYTES / sizeof(embed_word)); place += 1u)
+    for (embed_size place = 0u; place < (EMBED_LANE_BYTES / EMBED_SIZEOF(embed_word)); place += 1u)
     {
         to[place] = view.words[place];
     }

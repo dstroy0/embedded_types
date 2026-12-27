@@ -72,7 +72,7 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 /*=======MAIN=====*/
 int main(void)
 {
-  UnityBegin("/home/dstroy0/orior/includes/embedded_types/test/unit/test_embed_clock/test_embed_clock.c");
+  UnityBegin("D:/git_project/repos/owned/public/embedded_types/test/unit/test_embed_clock\\test_embed_clock.c");
   run_test(test_the_build_is_one_family_with_its_name, "test_the_build_is_one_family_with_its_name", 32);
   run_test(test_the_counter_follows_the_family_and_the_stated_source_holds, "test_the_counter_follows_the_family_and_the_stated_source_holds", 47);
   run_test(test_the_register_is_the_pointer_width_and_holds_the_word, "test_the_register_is_the_pointer_width_and_holds_the_word", 57);

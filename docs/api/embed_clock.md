@@ -194,9 +194,9 @@ Set where the architecture defines a counter that a port can read.
 #elif EMBED_ARCH_XTENSA
 #define EMBED_REGISTER_BITS 32u
 #else
-#if UINTPTR_MAX > 0xFFFFFFFFu
+#if EMBED_ADDRESS_MAX > 0xFFFFFFFFu
 #define EMBED_REGISTER_BITS 64u
-#elif UINTPTR_MAX > 0xFFFFu
+#elif EMBED_ADDRESS_MAX > 0xFFFFu
 #define EMBED_REGISTER_BITS 32u
 #else
 #define EMBED_REGISTER_BITS 16u
@@ -218,7 +218,7 @@ Bits in a general purpose register of this architecture.
 
 Bits in a general purpose register of this architecture.
 
-> **Note:** The width of a pointer, read from `UINTPTR_MAX`. A host is the machine that runs the suites, and this is the value that it gives.
+> **Note:** The width of a pointer, read from [`EMBED_ADDRESS_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE). A host is the machine that runs the suites, and this is the value that it gives.
 
 ### `EMBED_CLOCK_CORE_DEFAULT` { #EMBED_CLOCK_CORE_DEFAULT }
 

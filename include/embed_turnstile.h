@@ -114,7 +114,7 @@ typedef struct
 {
     EMBED_ALIGN(64u) embed_atomic_word word; /**< The lane word. */
 } EmbedTurnstileLane;
-EMBED_STATIC_ASSERT(sizeof(EmbedTurnstileLane) == 64u, "a lane takes one cache line");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTurnstileLane) == 64u, "a lane takes one cache line");
 
 /**
  * @brief A set of turnstiles, zeros at rest: one to each thing workers read while a writer releases its parts.

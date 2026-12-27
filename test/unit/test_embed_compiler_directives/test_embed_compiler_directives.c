@@ -260,7 +260,7 @@ void test_every_feature_gate_carries_a_value_of_zero_or_one(void)
  */
 void test_the_static_assertion_compiles_at_file_and_block_scope(void)
 {
-    EMBED_STATIC_ASSERT(sizeof(uint32_t) == 4u, "a block-scope assertion is a declaration like any other");
+    EMBED_STATIC_ASSERT(EMBED_SIZEOF(uint32_t) == 4u, "a block-scope assertion is a declaration like any other");
 
     TEST_ASSERT_TRUE_MESSAGE(__STDC_VERSION__ >= 201112L, "the dialect is C11 or later");
 }
@@ -298,7 +298,7 @@ void test_the_endian_flag_agrees_with_the_bytes_of_a_word(void)
     const uint32_t probe_value = 1u;
     const uint8_t *const as_bytes = (const uint8_t *)&probe_value;
 
-    const int bytes_are_big_endian = (as_bytes[sizeof(probe_value) - 1u] == 1u);
+    const int bytes_are_big_endian = (as_bytes[EMBED_SIZEOF(probe_value) - 1u] == 1u);
     const int bytes_are_little_endian = (as_bytes[0] == 1u);
 
     TEST_ASSERT_TRUE_MESSAGE(bytes_are_big_endian || bytes_are_little_endian,
@@ -353,7 +353,7 @@ void test_a_byte_enum_takes_one_byte(void)
 
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, low, "the low enumerator survives the declaration");
     TEST_ASSERT_EQUAL_INT_MESSAGE(255, high, "the high enumerator survives the declaration");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(1u, sizeof(ByteEnumProbe), "a byte enum is one byte");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(1u, EMBED_SIZEOF(ByteEnumProbe), "a byte enum is one byte");
 }
 
 /**
@@ -389,7 +389,7 @@ void test_the_alignment_attribute_raises_and_lowers(void)
 void test_a_raw_word_reads_from_an_odd_address(void)
 {
 #if EMBED_HAS_ATTRIBUTE(aligned)
-    static const uint8_t bytes[sizeof(uint32_t) * 2u] = {0x11u, 0x22u, 0x33u, 0x44u, 0x55u, 0x66u, 0x77u, 0x88u};
+    static const uint8_t bytes[EMBED_SIZEOF(uint32_t) * 2u] = {0x11u, 0x22u, 0x33u, 0x44u, 0x55u, 0x66u, 0x77u, 0x88u};
     const RawProbeWord *const at_one = (const RawProbeWord *)(const void *)(&bytes[1]);
 #if EMBED_BIG_ENDIAN
     const uint32_t expected = 0x22334455u;

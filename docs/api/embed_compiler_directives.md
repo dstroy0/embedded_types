@@ -478,21 +478,37 @@ Expands to the restrict qualifier of the language: `restrict` in C, `__restrict_
 
 ```c
 #if defined(__cplusplus)
-#define EMBED_ALIGNOF(type_) alignof(type_)
+#define EMBED_ALIGNOF(type_) ((EMBED_SIZE_TYPE)alignof(type_))
 #else
-#define EMBED_ALIGNOF(type_) _Alignof(type_)
+#define EMBED_ALIGNOF(type_) ((EMBED_SIZE_TYPE) _Alignof(type_))
 #endif
 ```
 
-Expands to the alignment of `type_`: `_Alignof(type_)` in C, and `alignof(type_)` in C++.
+Expands to the alignment of `type_`: `_Alignof(type_)` in C, and `alignof(type_)` in C++, cast to [`EMBED_SIZE_TYPE`](#EMBED_U8_TYPE).
 
 - `[in]`: `type_` The type.
 
-\*\*Returns:\*\* The alignment of `type_` in bytes, a constant expression of type `size_t`.
+\*\*Returns:\*\* The alignment of `type_` in bytes, a constant expression of [`EMBED_SIZE_TYPE`](#EMBED_U8_TYPE).
 
 > **Note:** C++ has no `_Alignof`. Its alignof gives the same value.
 
+> **Note:** The operator gives the size type of the compiler. The cast gives the value the type of [`embed_size`](embed_types.md#embed_size), as [`EMBED_SIZEOF`](#EMBED_SIZEOF) does.
+
 > **Note:** Both arms define this macro.
+
+### `EMBED_SIZEOF` { #EMBED_SIZEOF }
+
+```c
+#define EMBED_SIZEOF(operand_) ((EMBED_SIZE_TYPE)sizeof(operand_))
+```
+
+Expands to the size of `operand_` in bytes, `sizeof(operand_)` cast to [`EMBED_SIZE_TYPE`](#EMBED_U8_TYPE).
+
+- `[in]`: `operand_` The type or the expression, as sizeof takes it.
+
+\*\*Returns:\*\* The size of `operand_` in bytes, a constant expression of [`EMBED_SIZE_TYPE`](#EMBED_U8_TYPE).
+
+> **Note:** sizeof gives the size type of the compiler. The cast gives the value the type of [`embed_size`](embed_types.md#embed_size), so each size in an expression has one type. Each header here writes this macro and not sizeof.
 
 ### `EMBED_HAS_VECTOR_SIZE` { #EMBED_HAS_VECTOR_SIZE }
 
@@ -600,7 +616,7 @@ The class of the target: [`EMBED_TARGET_HOST`](#EMBED_TARGET_HOST), [`EMBED_TARG
 ```c
 #if defined(__CUDA_ARCH__)
 #define EMBED_ATOMIC_ARM 1
-#elif !defined(__cplusplus) && !defined(__STDC_NO_ATOMICS__)
+#elif !defined(__cplusplus) && !defined(__STDC_NO_ATOMICS__) && EMBED_GNU_ATTRIBUTES
 #define EMBED_ATOMIC_ARM 2
 #elif EMBED_GNU_ATTRIBUTES
 #define EMBED_ATOMIC_ARM 3
@@ -617,7 +633,9 @@ The arm of the atomics, from 0 to 4.
 
 > **Note:** Each arm defines this macro. Test it with `#if`. Under nvcc the host pass and the device pass each read this header, and each selects its own arm over the same word.
 
-> **Note:** `embed_atomic`.h includes the header of the arm, and stops the build at an `#error` where this macro is 0. Each other header builds on a target with no atomics.
+> **Note:** The C11 arm calls the builtins of GCC or clang on the `_Atomic` word. So it needs the GNU builtins, as the third arm does. `embed_atomic`.h includes no header for any arm.
+
+> **Note:** `embed_atomic`.h stops the build at an `#error` where this macro is 0. Each other header builds on a target with no atomics.
 
 ### `EMBED_HAS_BYTE_MASK_256` { #EMBED_HAS_BYTE_MASK_256 }
 
@@ -1027,6 +1045,51 @@ Set to 1 where the target loads a word from any address in one instruction, 0 ot
 
 > _**Warning:**_ This header defines nothing where the build defines [`EMBED_FAST_UNALIGNED_LOAD`](#EMBED_FAST_UNALIGNED_LOAD) first. Nothing in this library reads this flag.
 
+### `EMBED_U8_TYPE` { #EMBED_U8_TYPE }
+
+```c
+#if defined(__UINT8_TYPE__) && defined(__UINT16_TYPE__) && defined(__UINT32_TYPE__) && defined(__UINT64_TYPE__) && defined(__INT8_TYPE__) && defined(__INT16_TYPE__) && defined(__INT32_TYPE__) && defined(__INT64_TYPE__) && defined(__SIZE_TYPE__) && defined(__SIZE_MAX__) && defined(__UINTPTR_TYPE__) && defined(__UINTPTR_MAX__)
+#define EMBED_U8_TYPE __UINT8_TYPE__
+#define EMBED_U16_TYPE __UINT16_TYPE__
+#define EMBED_U32_TYPE __UINT32_TYPE__
+#define EMBED_U64_TYPE __UINT64_TYPE__
+#define EMBED_I8_TYPE __INT8_TYPE__
+#define EMBED_I16_TYPE __INT16_TYPE__
+#define EMBED_I32_TYPE __INT32_TYPE__
+#define EMBED_I64_TYPE __INT64_TYPE__
+#define EMBED_SIZE_TYPE __SIZE_TYPE__
+#define EMBED_SIZE_MAX __SIZE_MAX__
+#define EMBED_ADDRESS_TYPE __UINTPTR_TYPE__
+#define EMBED_ADDRESS_MAX __UINTPTR_MAX__
+#elif defined(_MSC_VER)
+#define EMBED_U8_TYPE unsigned char
+#define EMBED_U16_TYPE unsigned short
+#define EMBED_U32_TYPE unsigned int
+#define EMBED_U64_TYPE unsigned long long
+#define EMBED_I8_TYPE signed char
+#define EMBED_I16_TYPE short
+#define EMBED_I32_TYPE int
+#define EMBED_I64_TYPE long long
+#if defined(_WIN64)
+#define EMBED_SIZE_TYPE unsigned long long
+#define EMBED_SIZE_MAX 0xFFFFFFFFFFFFFFFFu
+#else
+#define EMBED_SIZE_TYPE unsigned int
+#define EMBED_SIZE_MAX 0xFFFFFFFFu
+#endif
+#define EMBED_ADDRESS_TYPE EMBED_SIZE_TYPE
+#define EMBED_ADDRESS_MAX EMBED_SIZE_MAX
+#endif
+```
+
+The types of the exact-width integers, of a size and of an address, and the largest size and address, from the compiler.
+
+> **Note:** GCC and clang predefine each type as a macro. On MSVC each macro is the type that its stdint.h and its vcruntime.h give the name. Then [`embed_u32`](embed_types.md#embed_u32) and `uint32_t` are one type in a unit that has both.
+
+> **Note:** `embed_types`.h makes the typedefs from these macros, so no header here includes a header of the C library.
+
+> _**Warning:**_ A compiler with neither the macros nor `_MSC_VER` stops at the `#error`. To port to it, edit this header.
+
 ### `EMBED_NULL` { #EMBED_NULL }
 
 ```c
@@ -1068,7 +1131,11 @@ Set to 1 where the null pointer is all zero bits, 0 otherwise.
 ### `EMBED_OFFSETOF` { #EMBED_OFFSETOF }
 
 ```c
-#define EMBED_OFFSETOF(Type_, member_) offsetof(Type_, member_)
+#if defined(_MSC_VER) && !defined(__clang__) && !defined(__cplusplus)
+#define EMBED_OFFSETOF(Type_, member_) ((EMBED_SIZE_TYPE) & (((Type_ *)0)->member_))
+#else
+#define EMBED_OFFSETOF(Type_, member_) ((EMBED_SIZE_TYPE) __builtin_offsetof(Type_, member_))
+#endif
 ```
 
 The offset in bytes of `member_` in the struct or union `Type_`, as a constant expression.
@@ -1076,9 +1143,13 @@ The offset in bytes of `member_` in the struct or union `Type_`, as a constant e
 - `[in]`: `Type_` The struct or union type that holds `member_`.
 - `[in]`: `member_` The name of the member.
 
-\*\*Returns:\*\* The offset in bytes, of the type that sizeof gives.
+\*\*Returns:\*\* The offset in bytes, a constant expression of [`EMBED_SIZE_TYPE`](#EMBED_U8_TYPE).
 
-> **Note:** A consumer writes this in a static assertion or in an address. This header is then the only one that includes a header of the C library for it.
+> **Note:** A consumer writes this in a static assertion or in an address, and includes no header of the C library for it.
+
+> **Note:** GCC, clang and the C++ of MSVC have `__builtin_offsetof`, and the offsetof of their libraries is the builtin. The C of MSVC has no builtin. Its stddef.h casts the address of the member in an object at the address 0, and this arm is that cast. C leaves the cast undefined, and MSVC defines it.
+
+> **Note:** Both arms define this macro.
 
 ## Assertions
 

@@ -15,18 +15,18 @@ Compile-time assertions that a struct of function pointers holds its members at 
 ### `EMBED_FUNCTION_POINTER_BYTES` { #EMBED_FUNCTION_POINTER_BYTES }
 
 ```c
-#define EMBED_FUNCTION_POINTER_BYTES (sizeof(void (*)(void)))
+#define EMBED_FUNCTION_POINTER_BYTES EMBED_SIZEOF(void (*)(void))
 ```
 
-Expands to sizeof(void (\*)(void)).
+Expands to [`EMBED_SIZEOF`](embed_compiler_directives.md#EMBED_SIZEOF)(void (\*)(void)).
 
-> **Note:** A slot index times this gives a byte offset. sizeof(void \*) would be wrong here. Code and data pointers differ in width on some targets.
+> **Note:** A slot index times this gives a byte offset. [`EMBED_SIZEOF`](embed_compiler_directives.md#EMBED_SIZEOF)(void \*) would be wrong here. Code and data pointers differ in width on some targets.
 
 ### `EMBED_TABLE_SLOT` { #EMBED_TABLE_SLOT }
 
 ```c
 #define EMBED_TABLE_SLOT(Table_, member_, slot_) \
-    EMBED_STATIC_ASSERT(EMBED_OFFSETOF(Table_, member_) == (size_t)(slot_) * EMBED_FUNCTION_POINTER_BYTES, \
+    EMBED_STATIC_ASSERT(EMBED_OFFSETOF(Table_, member_) == (EMBED_SIZE_TYPE)(slot_) * EMBED_FUNCTION_POINTER_BYTES, \
                         #Table_ "." #member_ " is not at dispatch slot " #slot_)
 ```
 
@@ -34,7 +34,7 @@ Asserts one member sits at a given dispatch slot.
 
 - `[in]`: `Table_` Struct type passed to [`EMBED_OFFSETOF`](embed_compiler_directives.md#EMBED_OFFSETOF).
 - `[in]`: `member_` Member name passed to [`EMBED_OFFSETOF`](embed_compiler_directives.md#EMBED_OFFSETOF).
-- `[in]`: `slot_` Index, cast to `size_t` and multiplied by [`EMBED_FUNCTION_POINTER_BYTES`](#EMBED_FUNCTION_POINTER_BYTES).
+- `[in]`: `slot_` Index, cast to [`EMBED_SIZE_TYPE`](embed_compiler_directives.md#EMBED_U8_TYPE) and multiplied by [`EMBED_FUNCTION_POINTER_BYTES`](#EMBED_FUNCTION_POINTER_BYTES).
 
 > **Note:** Each `EMBED_TABLE_SLOTS_N` line below expands to this one check.
 
@@ -722,21 +722,21 @@ Asserts twenty-four members sit at consecutive slots from 0.
 
 ```c
 #define EMBED_TABLE_LAYOUT(Table_, ...) \
-    EMBED_CAT(EMBED_TABLE_SLOTS_, EMBED_NARG(__VA_ARGS__))(Table_, __VA_ARGS__) \
-        EMBED_STATIC_ASSERT(sizeof(Table_) == (size_t)EMBED_NARG(__VA_ARGS__) * EMBED_FUNCTION_POINTER_BYTES, \
-                            #Table_ " has a member that is not in its dispatch list, or padding between two members")
+    EMBED_CAT(EMBED_TABLE_SLOTS_, EMBED_NARG(__VA_ARGS__))(Table_, __VA_ARGS__) EMBED_STATIC_ASSERT( \
+        EMBED_SIZEOF(Table_) == (EMBED_SIZE_TYPE)EMBED_NARG(__VA_ARGS__) * EMBED_FUNCTION_POINTER_BYTES, \
+        #Table_ " has a member that is not in its dispatch list, or padding between two members")
 ```
 
 Asserts a table's members sit at consecutive slots and that nothing else is in it.
 
-- `[in]`: `Table_` Struct type forwarded to the arity line and to sizeof.
+- `[in]`: `Table_` Struct type forwarded to the arity line and to [`EMBED_SIZEOF`](embed_compiler_directives.md#EMBED_SIZEOF).
 - `[in]`: ... Member names in slot order, one to twenty-four.
 
 > **Note:** The per-member assertions catch a member left out of the list. The size assertion catches padding, since a padded struct is larger than the count times [`EMBED_FUNCTION_POINTER_BYTES`](#EMBED_FUNCTION_POINTER_BYTES).
 
 > **Note:** [`EMBED_CAT`](embed_compiler_directives.md#EMBED_CAT) builds the arity line's name from [`EMBED_NARG`](#EMBED_NARG)'s count of the member list. The caller writes each member once.
 
-> _**Warning:**_ A member of some other type changes sizeof(`Table_`) and fails the size assertion.
+> _**Warning:**_ A member of some other type changes `EMBED_SIZEOF(Table_)` and fails the size assertion.
 
 > _**Warning:**_ MSVC counts `__VA_ARGS__` as the standard does only under /Zc:preprocessor. Its C11 mode turns that option on. A C++ unit under MSVC needs it on the command line, or the count is wrong and the build stops.
 

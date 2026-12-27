@@ -8,24 +8,24 @@ The exact-width integers, the boolean, and the machine word and index types a co
 
 > **Note:** This header defines each name one time. A consumer that wants its own vocabulary makes aliases of these names. Then two libraries in one build agree on what a word is.
 
-> **Note:** C11 makes `uint8_t` optional, and a part whose byte is not eight bits has none. To port to such a part, edit this header.
+> **Note:** Each type comes from a macro in `embed_compiler_directives`.h, and so this header includes no header of the C library. A part whose byte is not eight bits has no eight-bit type. To port to such a part, edit `embed_compiler_directives`.h.
 
 ## Types
 
 ### `embed_u8` { #embed_u8 }
 
 ```c
-typedef uint8_t embed_u8;
+typedef EMBED_U8_TYPE embed_u8;
 ```
 
 The eight-bit unsigned integer that every scan and copy walks.
 
-> **Note:** The assertion below pins the width. On a part whose byte is not eight bits, stdint omits `uint8_t`, and this typedef fails before the compiler reaches the assertion.
+> **Note:** The assertions below pin the width. On a part whose byte is not eight bits, the char is wider, and an assertion stops the build.
 
 ### `embed_u16` { #embed_u16 }
 
 ```c
-typedef uint16_t embed_u16;
+typedef EMBED_U16_TYPE embed_u16;
 ```
 
 The sixteen-bit unsigned integer, pinned by the assertion below.
@@ -33,7 +33,7 @@ The sixteen-bit unsigned integer, pinned by the assertion below.
 ### `embed_u32` { #embed_u32 }
 
 ```c
-typedef uint32_t embed_u32;
+typedef EMBED_U32_TYPE embed_u32;
 ```
 
 The thirty-two-bit unsigned integer, pinned by the assertion below.
@@ -41,7 +41,7 @@ The thirty-two-bit unsigned integer, pinned by the assertion below.
 ### `embed_u64` { #embed_u64 }
 
 ```c
-typedef uint64_t embed_u64;
+typedef EMBED_U64_TYPE embed_u64;
 ```
 
 The sixty-four-bit unsigned integer, pinned by the assertion below.
@@ -49,36 +49,46 @@ The sixty-four-bit unsigned integer, pinned by the assertion below.
 ### `embed_i8` { #embed_i8 }
 
 ```c
-typedef int8_t embed_i8;
+typedef EMBED_I8_TYPE embed_i8;
 ```
 
-The eight-bit signed integer.
-
-> **Note:** The four signed aliases carry no assertion of their own. `int8_t` through `int64_t` are exact-width by definition in stdint. The assertion on [`embed_iword`](#embed_iword) below holds the signed word to [`embed_word`](#embed_word)'s size.
+The eight-bit signed integer, pinned by the assertion below.
 
 ### `embed_i16` { #embed_i16 }
 
 ```c
-typedef int16_t embed_i16;
+typedef EMBED_I16_TYPE embed_i16;
 ```
 
-The sixteen-bit signed integer. It has no assertion, for the reason on [`embed_i8`](#embed_i8).
+The sixteen-bit signed integer, pinned by the assertion below.
 
 ### `embed_i32` { #embed_i32 }
 
 ```c
-typedef int32_t embed_i32;
+typedef EMBED_I32_TYPE embed_i32;
 ```
 
-The thirty-two-bit signed integer. It has no assertion, for the reason on [`embed_i8`](#embed_i8).
+The thirty-two-bit signed integer, pinned by the assertion below.
 
 ### `embed_i64` { #embed_i64 }
 
 ```c
-typedef int64_t embed_i64;
+typedef EMBED_I64_TYPE embed_i64;
 ```
 
-The sixty-four-bit signed integer. It has no assertion, for the reason on [`embed_i8`](#embed_i8).
+The sixty-four-bit signed integer, pinned by the assertion below.
+
+### `embed_size` { #embed_size }
+
+```c
+typedef EMBED_SIZE_TYPE embed_size;
+```
+
+The unsigned integer of a size in bytes, the type that [`EMBED_SIZEOF`](embed_compiler_directives.md#EMBED_SIZEOF), [`EMBED_ALIGNOF`](embed_compiler_directives.md#EMBED_ALIGNOF) and [`EMBED_OFFSETOF`](embed_compiler_directives.md#EMBED_OFFSETOF) give.
+
+> **Note:** This type has the width of the `size_t` of the target. A consumer writes it where it means a size of an object, and includes no header of the C library.
+
+> **Note:** [`EMBED_SIZE_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE) in `embed_compiler_directives`.h is the largest value of this type.
 
 ### `embed_bool` { #embed_bool }
 
@@ -135,7 +145,7 @@ The index type, [`EMBED_INDEX_BITS`](#EMBED_INDEX_BITS) wide, for every offset a
 ### `embed_address` { #embed_address }
 
 ```c
-typedef uintptr_t embed_address;
+typedef EMBED_ADDRESS_TYPE embed_address;
 ```
 
 The unsigned integer that holds an address, as wide as the pointer of the target.
@@ -144,7 +154,7 @@ The unsigned integer that holds an address, as wide as the pointer of the target
 
 > **Note:** A consumer casts an address to this type to test its alignment, or to take the distance between two addresses.
 
-> _**Warning:**_ C11 makes `uintptr_t` optional. On a target that has none, this typedef fails to compile.
+> **Note:** This type is the `uintptr_t` of the target. [`EMBED_ADDRESS_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE) in `embed_compiler_directives`.h is its largest value.
 
 ### `embed_raw_word` { #embed_raw_word }
 
@@ -252,7 +262,7 @@ The dispatch table of `embed_types`.h: one member for each public function, in t
 
 True, cast to [`embed_bool`](#embed_bool).
 
-> **Note:** The cast gives the macro [`embed_bool`](#embed_bool) type. A bare 1 would have type int, and sizeof would measure it as int.
+> **Note:** The cast gives the macro [`embed_bool`](#embed_bool) type. A bare 1 would have type int, and [`EMBED_SIZEOF`](embed_compiler_directives.md#EMBED_SIZEOF) would measure it as int.
 
 ### `EMBED_FALSE` { #EMBED_FALSE }
 
@@ -268,12 +278,11 @@ False, cast to [`embed_bool`](#embed_bool).
 
 ```c
 #ifndef EMBED_WORD_BITS
-#if !defined(UINTPTR_MAX)
-#elif UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_ADDRESS_MAX == 0xFFFFFFFFFFFFFFFFu
 #define EMBED_WORD_BITS 64
-#elif UINTPTR_MAX == 0xFFFFFFFFu
+#elif EMBED_ADDRESS_MAX == 0xFFFFFFFFu
 #define EMBED_WORD_BITS 32
-#elif UINTPTR_MAX == 0xFFFFu
+#elif EMBED_ADDRESS_MAX == 0xFFFFu
 #define EMBED_WORD_BITS 16
 #endif
 #endif
@@ -281,11 +290,11 @@ False, cast to [`embed_bool`](#embed_bool).
 
 The width of the machine word in bits, derived from the target's pointer width.
 
-> **Note:** `UINTPTR_MAX` comes from the compiler. The build supplies no width of its own here, and it cannot supply a wrong one.
+> **Note:** [`EMBED_ADDRESS_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE) comes from the compiler. The build supplies no width of its own here, and it cannot supply a wrong one.
 
 > **Note:** A build whose register width differs from its pointer width defines this on the command line ahead of this header. The x32 and ILP32-on-64 ABIs are examples. A large-model eight-bit target is another: its pointer is wider than the register that indexes with it.
 
-> _**Warning:**_ The `#error` arms below fire where `UINTPTR_MAX` is absent, and where it is not 16, 32 or 64 bits wide. C11 makes `uintptr_t` optional, so its absence is legal. This header guesses neither case. A silent fall to the narrowest width would halve every lane on a machine that has more.
+> _**Warning:**_ The `#error` arm below fires where [`EMBED_ADDRESS_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE) is not 16, 32 or 64 bits wide. This header does not guess. A silent fall to the narrowest width would halve every lane on a machine that has more.
 
 ### `EMBED_WORD_BITS_WAS_OVERRIDDEN` { #EMBED_WORD_BITS_WAS_OVERRIDDEN }
 
@@ -367,94 +376,157 @@ The table of `embed_types`.h. A call through it folds to a direct call under the
 
 ## Assertions
 
-### `sizeof(embed_stored_u64) == 8u`
+### `EMBED_SIZEOF(embed_stored_u64) == 8u`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_stored_u64) == 8u, "embed_stored_u64 must take 8 bytes");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_stored_u64) == 8u, "embed_stored_u64 must take 8 bytes");
 ```
 
 Asserts the stored form of a 64-bit count takes 8 bytes in each arm.
 
-### `sizeof(embed_u8) == 1u`
+### `EMBED_SIZEOF(embed_u8) == 1u`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_u8) == 1u, "embed_u8 must be exactly 8 bits: this target has no 8-bit type");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_u8) == 1u, "embed_u8 must be exactly 8 bits: this target has no 8-bit type");
 ```
 
 Asserts [`embed_u8`](#embed_u8) is exactly eight bits.
 
-> **Note:** A stdint that conforms to C defines `uint8_t` at exactly eight bits, so this assertion guards against a stdint that does not conform.
+> **Note:** [`EMBED_SIZEOF`](embed_compiler_directives.md#EMBED_SIZEOF) counts in chars. A char of more than eight bits gives 1 here as well, so the next assertion holds the char to eight bits.
 
-### `sizeof(embed_u16) == 2u`
+### `(embed_u8)0x100u == 0u`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_u16) == 2u, "embed_u16 must be exactly 16 bits");
+EMBED_STATIC_ASSERT((embed_u8)0x100u == 0u, "the char of this target is wider than 8 bits");
+```
+
+Asserts the char of the target is eight bits, and so each size below counts eight-bit bytes.
+
+### `EMBED_SIZEOF(embed_u16) == 2u`
+
+```c
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_u16) == 2u, "embed_u16 must be exactly 16 bits");
 ```
 
 Asserts [`embed_u16`](#embed_u16) is exactly sixteen bits.
 
-### `sizeof(embed_u32) == 4u`
+### `EMBED_SIZEOF(embed_u32) == 4u`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_u32) == 4u, "embed_u32 must be exactly 32 bits");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_u32) == 4u, "embed_u32 must be exactly 32 bits");
 ```
 
 Asserts [`embed_u32`](#embed_u32) is exactly thirty-two bits.
 
-### `sizeof(embed_u64) == 8u`
+### `EMBED_SIZEOF(embed_u64) == 8u`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_u64) == 8u, "embed_u64 must be exactly 64 bits");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_u64) == 8u, "embed_u64 must be exactly 64 bits");
 ```
 
 Asserts [`embed_u64`](#embed_u64) is exactly sixty-four bits.
 
-### `sizeof(embed_word) == EMBED_WORD_BITS / 8u`
+### `EMBED_SIZEOF(embed_i8) == 1u`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_word) == EMBED_WORD_BITS / 8u, "embed_word must be exactly EMBED_WORD_BITS wide");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_i8) == 1u, "embed_i8 must be exactly 8 bits");
+```
+
+Asserts [`embed_i8`](#embed_i8) is exactly eight bits.
+
+### `EMBED_SIZEOF(embed_i16) == 2u`
+
+```c
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_i16) == 2u, "embed_i16 must be exactly 16 bits");
+```
+
+Asserts [`embed_i16`](#embed_i16) is exactly sixteen bits.
+
+### `EMBED_SIZEOF(embed_i32) == 4u`
+
+```c
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_i32) == 4u, "embed_i32 must be exactly 32 bits");
+```
+
+Asserts [`embed_i32`](#embed_i32) is exactly thirty-two bits.
+
+### `EMBED_SIZEOF(embed_i64) == 8u`
+
+```c
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_i64) == 8u, "embed_i64 must be exactly 64 bits");
+```
+
+Asserts [`embed_i64`](#embed_i64) is exactly sixty-four bits.
+
+### `(embed_size) ~(embed_size)0u == EMBED_SIZE_MAX`
+
+```c
+EMBED_STATIC_ASSERT((embed_size) ~(embed_size)0u == EMBED_SIZE_MAX,
+                    "embed_size must have EMBED_SIZE_MAX as its largest value");
+```
+
+Asserts [`embed_size`](#embed_size) holds [`EMBED_SIZE_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE) as its largest value.
+
+### `(embed_address) ~(embed_address)0u == EMBED_ADDRESS_MAX`
+
+```c
+EMBED_STATIC_ASSERT((embed_address) ~(embed_address)0u == EMBED_ADDRESS_MAX,
+                    "embed_address must have EMBED_ADDRESS_MAX as its largest value");
+```
+
+Asserts [`embed_address`](#embed_address) holds [`EMBED_ADDRESS_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE) as its largest value.
+
+### `EMBED_SIZEOF(embed_word) == EMBED_WORD_BITS / 8u`
+
+```c
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_word) == EMBED_WORD_BITS / 8u,
+                    "embed_word must be exactly EMBED_WORD_BITS wide");
 ```
 
 Asserts [`embed_word`](#embed_word) is [`EMBED_WORD_BITS`](#EMBED_WORD_BITS) wide.
 
 > **Note:** A consumer derives every offset from this width at compile time. Nothing measures it at run time. A width that differs from what the code assumed has to fail the build.
 
-### `sizeof(embed_iword) == sizeof(embed_word)`
+### `EMBED_SIZEOF(embed_iword) == EMBED_SIZEOF(embed_word)`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_iword) == sizeof(embed_word), "the signed word must be the same register as the word");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_iword) == EMBED_SIZEOF(embed_word),
+                    "the signed word must be the same register as the word");
 ```
 
 Asserts [`embed_iword`](#embed_iword) is the same size as [`embed_word`](#embed_word).
 
-### `sizeof(embed_index) == EMBED_INDEX_BITS / 8u`
+### `EMBED_SIZEOF(embed_index) == EMBED_INDEX_BITS / 8u`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_index) == EMBED_INDEX_BITS / 8u, "embed_index must be exactly EMBED_INDEX_BITS wide");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_index) == EMBED_INDEX_BITS / 8u,
+                    "embed_index must be exactly EMBED_INDEX_BITS wide");
 ```
 
 Asserts [`embed_index`](#embed_index) is [`EMBED_INDEX_BITS`](#EMBED_INDEX_BITS) wide.
 
-### `sizeof(embed_index) <= sizeof(embed_word)`
+### `EMBED_SIZEOF(embed_index) <= EMBED_SIZEOF(embed_word)`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_index) <= sizeof(embed_word), "an index must fit the register that carries it");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_index) <= EMBED_SIZEOF(embed_word),
+                    "an index must fit the register that carries it");
 ```
 
 Asserts [`embed_index`](#embed_index) is no larger than [`embed_word`](#embed_word).
 
-### `sizeof(embed_address) == sizeof(void *)`
+### `EMBED_SIZEOF(embed_address) == EMBED_SIZEOF(void *)`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(embed_address) == sizeof(void *), "embed_address must have the size of a pointer");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_address) == EMBED_SIZEOF(void *),
+                    "embed_address must have the size of a pointer");
 ```
 
 Asserts [`embed_address`](#embed_address) has the size of a pointer, and so it holds each address whole.
 
-### `sizeof(EmbedEnumProbe) == 1`
+### `EMBED_SIZEOF(EmbedEnumProbe) == 1u`
 
 ```c
-EMBED_STATIC_ASSERT(sizeof(EmbedEnumProbe) == 1,
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedEnumProbe) == 1u,
                     "EMBED_ENUM_BYTE gave an enum more than one byte here, so no enum retains its declared width "
                     "(TI: pass --small_enum)");
 ```

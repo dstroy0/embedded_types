@@ -3,6 +3,7 @@
 /*=======Automagically Detected Files To Include=====*/
 #include "unity.h"
 #include "embed_types.h"
+#include <stddef.h>
 #include <stdint.h>
 
 /*=======External Functions This Runner Calls=====*/
@@ -13,6 +14,7 @@ extern void test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not(vo
 extern void test_the_word_matches_the_pointer_it_was_derived_from(void);
 extern void test_the_index_fits_the_register_and_is_two_or_four_bytes(void);
 extern void test_an_address_goes_into_its_type_and_comes_back_whole(void);
+extern void test_a_size_has_the_width_of_size_t_and_counts_bytes(void);
 extern void test_the_boolean_normalizes_every_nonzero_to_one(void);
 extern void test_a_raw_word_reads_from_an_odd_address(void);
 extern void test_a_stored_count_reads_back_each_count_that_a_set_writes(void);
@@ -77,14 +79,15 @@ static void run_test(UnityTestFunction func, const char* name, UNITY_LINE_TYPE l
 int main(void)
 {
   UnityBegin("D:/git_project/repos/owned/public/embedded_types/test/unit/test_embed_types\\test_embed_types.c");
-  run_test(test_the_widths_are_the_widths_they_are_named_for, "test_the_widths_are_the_widths_they_are_named_for", 50);
-  run_test(test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not, "test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not", 68);
-  run_test(test_the_word_matches_the_pointer_it_was_derived_from, "test_the_word_matches_the_pointer_it_was_derived_from", 90);
-  run_test(test_the_index_fits_the_register_and_is_two_or_four_bytes, "test_the_index_fits_the_register_and_is_two_or_four_bytes", 108);
-  run_test(test_an_address_goes_into_its_type_and_comes_back_whole, "test_an_address_goes_into_its_type_and_comes_back_whole", 124);
-  run_test(test_the_boolean_normalizes_every_nonzero_to_one, "test_the_boolean_normalizes_every_nonzero_to_one", 141);
-  run_test(test_a_raw_word_reads_from_an_odd_address, "test_a_raw_word_reads_from_an_odd_address", 169);
-  run_test(test_a_stored_count_reads_back_each_count_that_a_set_writes, "test_a_stored_count_reads_back_each_count_that_a_set_writes", 196);
+  run_test(test_the_widths_are_the_widths_they_are_named_for, "test_the_widths_are_the_widths_they_are_named_for", 51);
+  run_test(test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not, "test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not", 69);
+  run_test(test_the_word_matches_the_pointer_it_was_derived_from, "test_the_word_matches_the_pointer_it_was_derived_from", 92);
+  run_test(test_the_index_fits_the_register_and_is_two_or_four_bytes, "test_the_index_fits_the_register_and_is_two_or_four_bytes", 112);
+  run_test(test_an_address_goes_into_its_type_and_comes_back_whole, "test_an_address_goes_into_its_type_and_comes_back_whole", 130);
+  run_test(test_a_size_has_the_width_of_size_t_and_counts_bytes, "test_a_size_has_the_width_of_size_t_and_counts_bytes", 147);
+  run_test(test_the_boolean_normalizes_every_nonzero_to_one, "test_the_boolean_normalizes_every_nonzero_to_one", 163);
+  run_test(test_a_raw_word_reads_from_an_odd_address, "test_a_raw_word_reads_from_an_odd_address", 191);
+  run_test(test_a_stored_count_reads_back_each_count_that_a_set_writes, "test_a_stored_count_reads_back_each_count_that_a_set_writes", 218);
 
   return UNITY_END();
 }

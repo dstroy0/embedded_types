@@ -83,7 +83,7 @@ static void print_value(const char *name, unsigned int index, embed_u64 value)
 /** @brief The constants of the derivation chains of each header. */
 static void print_constants(void)
 {
-    print_value("pointer", 0u, 8u * sizeof(uintptr_t));
+    print_value("pointer", 0u, 8u * EMBED_SIZEOF(embed_address));
     print_value("vector", 0u, EMBED_VECTOR_REGISTER_BITS);
     print_value("word_set", 0u, MATCH_WORD_BITS_SET);
     print_value("word", 0u, EMBED_WORD_BITS);
@@ -91,13 +91,13 @@ static void print_constants(void)
     print_value("target", 0u, EMBED_TARGET);
     print_value("lane_bits", 0u, EMBED_LANE_BITS);
     print_value("lane_u32s", 0u, EMBED_LANE_U32S);
-    print_value("mask_bits", 0u, 8u * sizeof(embed_lane_mask));
+    print_value("mask_bits", 0u, 8u * EMBED_SIZEOF(embed_lane_mask));
     print_value("turnstile_lanes", 0u, EMBED_TURNSTILE_LANES);
     print_value("unit_shift", 0u, EMBED_TURNSTILE_UNIT_SHIFT);
     print_value("exponent_max", 0u, EMBED_TURNSTILE_EXPONENT_MAX);
     print_value("wait_infinite", 0u, EMBED_WAIT_INFINITE);
-    print_value("atomic_bits", 0u, 8u * sizeof(embed_atomic_word));
-    print_value("generation_bits", 0u, (8u * sizeof(embed_atomic_word)) - EMBED_TURNSTILE_GENERATION_SHIFT);
+    print_value("atomic_bits", 0u, 8u * EMBED_SIZEOF(embed_atomic_word));
+    print_value("generation_bits", 0u, (8u * EMBED_SIZEOF(embed_atomic_word)) - EMBED_TURNSTILE_GENERATION_SHIFT);
     print_value("busy", 0u, EMBED_TURNSTILE_BUSY_BIT);
     print_value("closed", 0u, EMBED_TURNSTILE_CLOSED_BIT);
     print_value("sleeper", 0u, EMBED_TURNSTILE_SLEEPER_BIT);

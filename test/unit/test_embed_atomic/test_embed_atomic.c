@@ -139,14 +139,14 @@ void test_a_word_declared_holds_its_value_and_is_one_word_wide(void)
     embed_atomic_u32 word = EMBED_ATOMIC_INIT(7u);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(7u, EMBED_CALL(embed_atomic_u32_table.load, EmbedAtomicU32LoadCfg, .word = &word),
                                      "a 32-bit word holds what it was declared with");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(4u, sizeof(embed_atomic_u32), "the 32-bit word is four bytes");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(sizeof(embed_word), sizeof(embed_atomic_word),
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(4u, EMBED_SIZEOF(embed_atomic_u32), "the 32-bit word is four bytes");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(EMBED_SIZEOF(embed_word), EMBED_SIZEOF(embed_atomic_word),
                                      "the atomic word is the machine word's width");
 #if EMBED_ATOMIC_HAS_64
     embed_atomic_u64 wide = EMBED_ATOMIC_INIT(9u);
     TEST_ASSERT_EQUAL_UINT64_MESSAGE(9u, EMBED_CALL(embed_atomic_u64_table.load, EmbedAtomicU64LoadCfg, .word = &wide),
                                      "a 64-bit word holds what it was declared with");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(8u, sizeof(embed_atomic_u64), "the 64-bit word is eight bytes");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(8u, EMBED_SIZEOF(embed_atomic_u64), "the 64-bit word is eight bytes");
 #endif
 }
 

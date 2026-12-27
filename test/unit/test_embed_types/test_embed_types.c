@@ -18,6 +18,7 @@
  *       file. It reads the case names out of the source text, so no case below sits inside an #if.
  *       A conditional goes inside a case, where every arm still compiles into one definition.
  */
+#include <stddef.h>
 #include <stdint.h>
 
 #include "embed_types.h"
@@ -49,14 +50,14 @@ void tearDown(void)
  */
 void test_the_widths_are_the_widths_they_are_named_for(void)
 {
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(1u, sizeof(embed_u8), "embed_u8 is one byte");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(2u, sizeof(embed_u16), "embed_u16 is two bytes");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(4u, sizeof(embed_u32), "embed_u32 is four bytes");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(8u, sizeof(embed_u64), "embed_u64 is eight bytes");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(1u, sizeof(embed_i8), "embed_i8 is one byte");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(2u, sizeof(embed_i16), "embed_i16 is two bytes");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(4u, sizeof(embed_i32), "embed_i32 is four bytes");
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(8u, sizeof(embed_i64), "embed_i64 is eight bytes");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(1u, EMBED_SIZEOF(embed_u8), "embed_u8 is one byte");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(2u, EMBED_SIZEOF(embed_u16), "embed_u16 is two bytes");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(4u, EMBED_SIZEOF(embed_u32), "embed_u32 is four bytes");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(8u, EMBED_SIZEOF(embed_u64), "embed_u64 is eight bytes");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(1u, EMBED_SIZEOF(embed_i8), "embed_i8 is one byte");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(2u, EMBED_SIZEOF(embed_i16), "embed_i16 is two bytes");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(4u, EMBED_SIZEOF(embed_i32), "embed_i32 is four bytes");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(8u, EMBED_SIZEOF(embed_i64), "embed_i64 is eight bytes");
 }
 
 /**
@@ -83,16 +84,19 @@ void test_the_signed_aliases_carry_a_sign_and_the_unsigned_ones_do_not(void)
 /**
  * @brief Checks that the derived word is the width of the pointer that it comes from.
  *
- * @note uintptr_t comes from the compiler, and embed_types.h derives EMBED_WORD_BITS from it. A
- *       comparison of the two checks that derivation. The case skips the comparison where the build
- *       defines EMBED_WORD_BITS itself, because such a build declares that the two widths differ.
+ * @note uintptr_t comes from stdint.h, apart from the library. embed_types.h derives EMBED_WORD_BITS
+ *       from EMBED_ADDRESS_MAX. A comparison of the two checks that derivation. The case skips the
+ *       comparison where the build defines EMBED_WORD_BITS itself, because such a build declares that
+ *       the two widths differ.
  */
 void test_the_word_matches_the_pointer_it_was_derived_from(void)
 {
 #if !EMBED_WORD_BITS_WAS_OVERRIDDEN
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(sizeof(uintptr_t), sizeof(embed_word), "embed_word is the width of a pointer");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(EMBED_SIZEOF(uintptr_t), EMBED_SIZEOF(embed_word),
+                                     "embed_word is the width of a pointer");
 #endif
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(sizeof(embed_word), sizeof(embed_iword), "the signed word is the same register");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(EMBED_SIZEOF(embed_word), EMBED_SIZEOF(embed_iword),
+                                     "the signed word is the same register");
     // The cast of the int -1 to each word type is the sign check. The unsigned word gives its
     // max, which is above 0. The signed word holds -1.
     TEST_ASSERT_TRUE_MESSAGE((embed_iword)-1 < 0, "embed_iword is signed");
@@ -107,8 +111,9 @@ void test_the_word_matches_the_pointer_it_was_derived_from(void)
  */
 void test_the_index_fits_the_register_and_is_two_or_four_bytes(void)
 {
-    TEST_ASSERT_TRUE_MESSAGE(sizeof(embed_index) <= sizeof(embed_word), "an index fits the word");
-    TEST_ASSERT_TRUE_MESSAGE(sizeof(embed_index) == 2u || sizeof(embed_index) == 4u, "an index is two or four bytes");
+    TEST_ASSERT_TRUE_MESSAGE(EMBED_SIZEOF(embed_index) <= EMBED_SIZEOF(embed_word), "an index fits the word");
+    TEST_ASSERT_TRUE_MESSAGE(EMBED_SIZEOF(embed_index) == 2u || EMBED_SIZEOF(embed_index) == 4u,
+                             "an index is two or four bytes");
     // The cast of the int -1 to embed_index is the sign check. C defines the conversion, and it gives
     // the max of that type, which is above 0.
     TEST_ASSERT_TRUE_MESSAGE((embed_index)-1 > 0, "embed_index is unsigned");
@@ -118,18 +123,35 @@ void test_the_index_fits_the_register_and_is_two_or_four_bytes(void)
  * @brief Checks that an address goes into embed_address and comes back whole, and that the type has the width of a
  *        pointer.
  *
- * @note uintptr_t comes from the compiler, so the check of the width does not compare the library with itself. The
- *       check holds in a build that defines EMBED_WORD_BITS too, where the word is narrower than the pointer.
+ * @note uintptr_t and UINTPTR_MAX come from stdint.h, so the checks of the width do not compare the library with
+ *       itself. The checks hold in a build that defines EMBED_WORD_BITS too, where the word is narrower than the
+ *       pointer.
  */
 void test_an_address_goes_into_its_type_and_comes_back_whole(void)
 {
     const embed_u8 bytes[2] = {1u, 2u};
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(sizeof(uintptr_t), sizeof(embed_address),
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(EMBED_SIZEOF(uintptr_t), EMBED_SIZEOF(embed_address),
                                      "embed_address is the width of a pointer");
+    TEST_ASSERT_TRUE_MESSAGE(EMBED_ADDRESS_MAX == UINTPTR_MAX, "EMBED_ADDRESS_MAX is the largest address");
     // The cast takes the address to its integer, and C gives back the same pointer from that integer
     const embed_address held = (embed_address)(const void *)&bytes[1];
     TEST_ASSERT_EQUAL_PTR_MESSAGE(&bytes[1], (const void *)held, "the address comes back whole");
     TEST_ASSERT_TRUE_MESSAGE((embed_address)-1 > 0, "embed_address is unsigned");
+}
+
+/**
+ * @brief Checks that embed_size has the width of size_t, and that EMBED_SIZEOF gives the same count as the operator.
+ *
+ * @note size_t and SIZE_MAX come from the C library, so the checks do not compare the library with itself.
+ */
+void test_a_size_has_the_width_of_size_t_and_counts_bytes(void)
+{
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(EMBED_SIZEOF(size_t), EMBED_SIZEOF(embed_size),
+                                     "embed_size is the width of size_t");
+    TEST_ASSERT_TRUE_MESSAGE(EMBED_SIZE_MAX == SIZE_MAX, "EMBED_SIZE_MAX is the largest size");
+    TEST_ASSERT_TRUE_MESSAGE((embed_size)-1 > 0, "embed_size is unsigned");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(4u, EMBED_SIZEOF(embed_u32), "EMBED_SIZEOF counts the bytes of a type");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(8u, EMBED_SIZEOF((embed_u64)0u), "EMBED_SIZEOF counts the bytes of an expression");
 }
 
 /**
@@ -163,7 +185,7 @@ void test_the_boolean_normalizes_every_nonzero_to_one(void)
  *       EMBED_RAW, and this case reads through it at an odd address.
  * @note The array is sixteen bytes, as a literal. Sixty-four bits is the widest word that this
  *       library admits, and sixteen bytes covers a read of that word at offset one. A bound of
- *       sizeof(embed_word) * 2u shrinks with the word while the initializer list stays at sixteen.
+ *       EMBED_SIZEOF(embed_word) * 2u shrinks with the word while the initializer list stays at sixteen.
  *       A build that sets the width to 32 or 16 then fails under -Werror.
  */
 void test_a_raw_word_reads_from_an_odd_address(void)
@@ -175,7 +197,7 @@ void test_a_raw_word_reads_from_an_odd_address(void)
     const embed_raw_word *const at_one = (const embed_raw_word *)(const void *)(&bytes[1]);
     embed_word expected = 0u;
 
-    for (embed_index at = 0u; at < (embed_index)sizeof(embed_word); at += 1u)
+    for (embed_index at = 0u; at < (embed_index)EMBED_SIZEOF(embed_word); at += 1u)
     {
 #if EMBED_BIG_ENDIAN
         expected = (embed_word)((expected << 8u) | (embed_word)bytes[1u + at]);

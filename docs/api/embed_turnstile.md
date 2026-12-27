@@ -33,7 +33,7 @@ typedef struct
 {
     EMBED_ALIGN(64u) embed_atomic_word word; /**< The lane word. */
 } EmbedTurnstileLane;
-EMBED_STATIC_ASSERT(sizeof(EmbedTurnstileLane) == 64u, "a lane takes one cache line");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTurnstileLane) == 64u, "a lane takes one cache line");
 ```
 
 One lane: its word on a cache line of its own, so that no pass shares the line of another.

@@ -32,7 +32,7 @@ static embed_u8 s_bytes[BYTES_HELD];
 
 void setUp(void)
 {
-    for (unsigned int at = 0u; at < sizeof(s_bytes); at += 1u)
+    for (unsigned int at = 0u; at < EMBED_SIZEOF(s_bytes); at += 1u)
     {
         s_bytes[at] = (embed_u8)(at * 7u); // the low byte of the product is the pattern
     }
@@ -89,10 +89,10 @@ static embed_u64 bit_of(unsigned int byte)
 
 void test_the_lane_is_whole_32_bit_lanes_of_the_derived_width_on_one_arm(void)
 {
-    TEST_ASSERT_EQUAL_size_t_MESSAGE(EMBED_LANE_BYTES, sizeof(embed_lane), "a lane is EMBED_LANE_BYTES wide");
+    TEST_ASSERT_EQUAL_size_t_MESSAGE(EMBED_LANE_BYTES, EMBED_SIZEOF(embed_lane), "a lane is EMBED_LANE_BYTES wide");
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(0u, EMBED_LANE_BITS % 32u, "a lane is whole 32-bit lanes");
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(EMBED_LANE_BYTES / 4u, EMBED_LANE_U32S, "the 32-bit lanes fill the lane");
-    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0u, EMBED_LANE_BYTES % sizeof(embed_word), "a lane is whole words");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0u, EMBED_LANE_BYTES % EMBED_SIZEOF(embed_word), "a lane is whole words");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, EMBED_LANE_VECTOR + EMBED_LANE_PLAIN, "exactly one arm is taken");
 #if EMBED_LANE_BITS_WAS_OVERRIDDEN
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, EMBED_LANE_BITS_WAS_OVERRIDDEN, "the build defined the width");
@@ -108,7 +108,7 @@ void test_a_lane_loaded_at_an_odd_address_puts_back_the_same_bytes(void)
 {
     const embed_lane lane = EMBED_CALL(embed_lane_table.load, EmbedLaneLoadCfg, .at = s_bytes + 1);
     embed_u8 out[EMBED_LANE_BYTES + 8u];
-    bytes_set(out, sizeof(out), 0xeeu);
+    bytes_set(out, EMBED_SIZEOF(out), 0xeeu);
     EMBED_CALL(embed_lane_table.put, EmbedLanePutCfg, .destination = out + 3, .lane = lane);
     TEST_ASSERT_EQUAL_MEMORY_MESSAGE(s_bytes + 1, out + 3, EMBED_LANE_BYTES, "the bytes come back as loaded");
     TEST_ASSERT_EQUAL_UINT8_MESSAGE(0xeeu, out[2], "the byte before the put is");
@@ -228,7 +228,7 @@ void test_the_byte_masks_answer_one_bit_a_byte_lowest_first(void)
                               .other = EMBED_CALL(embed_lane_table.load, EmbedLaneLoadCfg, .at = s_bytes)),
         "equal lanes set every byte");
     embed_u8 zeros[EMBED_LANE_BYTES];
-    bytes_set(zeros, sizeof(zeros), 1u);
+    bytes_set(zeros, EMBED_SIZEOF(zeros), 1u);
     zeros[2] = 0u;
     zeros[middle] = 0u;
     TEST_ASSERT_EQUAL_HEX64_MESSAGE(

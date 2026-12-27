@@ -10,7 +10,9 @@ This header gives a 32-bit word and a 64-bit word. A host thread, a task on a pa
 
 > **Note:** These steps alone retain a structure that contexts share consistent, and no context waits for another. A counter is a fetch-add. A claim is a compare-and-swap that takes, or that reports who took. A boundary is a compare-and-swap loop that moves, or that tries again over the value that it found. Nothing here spins on the progress of another context.
 
-> **Note:** [`EMBED_ATOMIC_ARM`](embed_compiler_directives.md#EMBED_ATOMIC_ARM) in `embed_compiler_directives`.h selects one of four arms, one time. The first arm is the device atomics of CUDA in a device pass. The second is C11 atomics, where a C compiler has them. The third is the GCC and clang `__atomic` builtins, where C11 atomics are absent or the consumer is C++. The fourth is the interlocked intrinsics under MSVC. Each arm gives a load acquire ordering, a store release ordering, and each read-modify-write both.
+> **Note:** [`EMBED_ATOMIC_ARM`](embed_compiler_directives.md#EMBED_ATOMIC_ARM) in `embed_compiler_directives`.h selects one of four arms, one time. The first arm is the device atomics of CUDA in a device pass. The second is the `_Atomic` word of C11, where a C compiler has it, under the builtins of GCC or clang. The third is the GCC and clang `__atomic` builtins on a plain word, where C11 atomics are absent or the consumer is C++. The fourth is the interlocked intrinsics under MSVC. Each arm gives a load acquire ordering, a store release ordering, and each read-modify-write both.
+
+> **Note:** This header includes no header of the C library or of the compiler. Each arm calls builtins, and the MSVC arm declares its intrinsics itself.
 
 > **Note:** There are two widths. Each arm has the 32-bit word, the CUDA atomics among them. The counters and packed boundaries of a host need the 64-bit word. CUDA, C11, the builtins and MSVC on a 64-bit host all have it. MSVC on a 32-bit host does not, and [`EMBED_ATOMIC_HAS_64`](#EMBED_ATOMIC_HAS_64) is then 0. [`embed_atomic_word`](#embed_atomic_word) matches the machine word.
 
@@ -31,7 +33,7 @@ typedef struct
     volatile embed_u32 value; /**< The word. */
 #endif
 } embed_atomic_u32;
-EMBED_STATIC_ASSERT(sizeof(embed_atomic_u32) == 4u, "embed_atomic_u32 must be one 32-bit word on every arm");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_atomic_u32) == 4u, "embed_atomic_u32 must be one 32-bit word on every arm");
 ```
 
 A 32-bit word every access to which is one indivisible step.
@@ -52,7 +54,7 @@ typedef struct
     volatile embed_u64 value; /**< The word. */
 #endif
 } embed_atomic_u64;
-EMBED_STATIC_ASSERT(sizeof(embed_atomic_u64) == 8u, "embed_atomic_u64 must be one 64-bit word on every arm");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_atomic_u64) == 8u, "embed_atomic_u64 must be one 64-bit word on every arm");
 #else
 #define embed_atomic_u64 embed_atomic_u64_needs_a_target_with_64_bit_atomics
 #endif
@@ -347,21 +349,21 @@ The Cfg of each operation of [`embed_atomic_word`](#embed_atomic_word), and its 
 ### `embed_atomic_usize` { #embed_atomic_usize }
 
 ```c
-#if SIZE_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_SIZE_MAX == 0xFFFFFFFFFFFFFFFFu
 typedef embed_atomic_u64 embed_atomic_usize;
 #else
 typedef embed_atomic_u32 embed_atomic_usize;
 #endif
 ```
 
-The atomic word as wide as `size_t`, for a count of bytes or an offset as `size_t` holds it. It is the 64-bit word where `SIZE_MAX` is 64 bits wide, and the 32-bit word below that.
+The atomic word as wide as [`embed_size`](embed_types.md#embed_size), for a count of bytes or an offset as [`embed_size`](embed_types.md#embed_size) holds it. It is the 64-bit word where [`EMBED_SIZE_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE) is 64 bits wide, and the 32-bit word below that.
 
-> **Note:** The key is `size_t`, and not [`EMBED_WORD_BITS`](embed_types.md#EMBED_WORD_BITS). A build can define the word narrower than the sizes that it counts, and a count must still fit whole.
+> **Note:** The key is [`embed_size`](embed_types.md#embed_size), and not [`EMBED_WORD_BITS`](embed_types.md#EMBED_WORD_BITS). A build can define the word narrower than the sizes that it counts, and a count must still fit whole.
 
 ### `embed_atomic_usize_value` { #embed_atomic_usize_value }
 
 ```c
-#if SIZE_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_SIZE_MAX == 0xFFFFFFFFFFFFFFFFu
 typedef embed_u64 embed_atomic_usize_value;
 #else
 typedef embed_u32 embed_atomic_usize_value;
@@ -375,7 +377,7 @@ The plain integer [`embed_atomic_usize`](#embed_atomic_usize) holds and its oper
 ### `EmbedAtomicUsizeLoadCfg` { #EmbedAtomicUsizeLoadCfg }
 
 ```c
-#if SIZE_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_SIZE_MAX == 0xFFFFFFFFFFFFFFFFu
 typedef EmbedAtomicU64LoadCfg EmbedAtomicUsizeLoadCfg;
 typedef EmbedAtomicU64StoreCfg EmbedAtomicUsizeStoreCfg;
 typedef EmbedAtomicU64ExchangeCfg EmbedAtomicUsizeExchangeCfg;
@@ -409,21 +411,21 @@ The Cfg of each operation of [`embed_atomic_usize`](#embed_atomic_usize), and it
 ### `embed_atomic_uptr` { #embed_atomic_uptr }
 
 ```c
-#if UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_ADDRESS_MAX == 0xFFFFFFFFFFFFFFFFu
 typedef embed_atomic_u64 embed_atomic_uptr;
 #else
 typedef embed_atomic_u32 embed_atomic_uptr;
 #endif
 ```
 
-The atomic word as wide as a pointer, for an address as `uintptr_t` holds it. It is the 64-bit word where `UINTPTR_MAX` is 64 bits wide, and the 32-bit word below that.
+The atomic word as wide as a pointer, for an address as [`embed_address`](embed_types.md#embed_address) holds it. It is the 64-bit word where [`EMBED_ADDRESS_MAX`](embed_compiler_directives.md#EMBED_U8_TYPE) is 64 bits wide, and the 32-bit word below that.
 
 > **Note:** The key is the pointer, and not [`EMBED_WORD_BITS`](embed_types.md#EMBED_WORD_BITS). A build can define the word narrower than the pointer, and an address must still fit whole.
 
 ### `embed_atomic_uptr_value` { #embed_atomic_uptr_value }
 
 ```c
-#if UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_ADDRESS_MAX == 0xFFFFFFFFFFFFFFFFu
 typedef embed_u64 embed_atomic_uptr_value;
 #else
 typedef embed_u32 embed_atomic_uptr_value;
@@ -437,7 +439,7 @@ The plain integer [`embed_atomic_uptr`](#embed_atomic_uptr) holds and its operat
 ### `EmbedAtomicUptrLoadCfg` { #EmbedAtomicUptrLoadCfg }
 
 ```c
-#if UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_ADDRESS_MAX == 0xFFFFFFFFFFFFFFFFu
 typedef EmbedAtomicU64LoadCfg EmbedAtomicUptrLoadCfg;
 typedef EmbedAtomicU64StoreCfg EmbedAtomicUptrStoreCfg;
 typedef EmbedAtomicU64ExchangeCfg EmbedAtomicUptrExchangeCfg;
@@ -504,21 +506,20 @@ An atomic word that holds `value_`, for the declaration that makes one.
 #define EMBED_ATOMIC_OR_64(word_, value_) atomicOr((unsigned long long *)&(word_)->value, (value_))
 #define EMBED_ATOMIC_AND_32(word_, value_) atomicAnd((unsigned int *)&(word_)->value, (value_))
 #define EMBED_ATOMIC_AND_64(word_, value_) atomicAnd((unsigned long long *)&(word_)->value, (value_))
-#elif EMBED_ATOMIC_ARM == 2
-#define EMBED_ATOMIC_LOAD(word_) atomic_load_explicit(&(word_)->value, memory_order_acquire)
+#elif (EMBED_ATOMIC_ARM == 2) && EMBED_HAS_BUILTIN(__c11_atomic_load)
+#define EMBED_ATOMIC_LOAD(word_) __c11_atomic_load(&(word_)->value, __ATOMIC_ACQUIRE)
 #define EMBED_ATOMIC_FENCE() ((void)0)
-#define EMBED_ATOMIC_ORDERED() atomic_thread_fence(memory_order_seq_cst)
-#define EMBED_ATOMIC_STORE(word_, value_) atomic_store_explicit(&(word_)->value, (value_), memory_order_release)
-#define EMBED_ATOMIC_EXCHANGE_32(word_, value_) \
-    atomic_exchange_explicit(&(word_)->value, (value_), memory_order_acq_rel)
+#define EMBED_ATOMIC_ORDERED() __c11_atomic_thread_fence(__ATOMIC_SEQ_CST)
+#define EMBED_ATOMIC_STORE(word_, value_) __c11_atomic_store(&(word_)->value, (value_), __ATOMIC_RELEASE)
+#define EMBED_ATOMIC_EXCHANGE_32(word_, value_) __c11_atomic_exchange(&(word_)->value, (value_), __ATOMIC_ACQ_REL)
 #define EMBED_ATOMIC_EXCHANGE_64(word_, value_) EMBED_ATOMIC_EXCHANGE_32(word_, value_)
-#define EMBED_ATOMIC_ADD_32(word_, value_) atomic_fetch_add_explicit(&(word_)->value, (value_), memory_order_acq_rel)
+#define EMBED_ATOMIC_ADD_32(word_, value_) __c11_atomic_fetch_add(&(word_)->value, (value_), __ATOMIC_ACQ_REL)
 #define EMBED_ATOMIC_ADD_64(word_, value_) EMBED_ATOMIC_ADD_32(word_, value_)
-#define EMBED_ATOMIC_OR_32(word_, value_) atomic_fetch_or_explicit(&(word_)->value, (value_), memory_order_acq_rel)
+#define EMBED_ATOMIC_OR_32(word_, value_) __c11_atomic_fetch_or(&(word_)->value, (value_), __ATOMIC_ACQ_REL)
 #define EMBED_ATOMIC_OR_64(word_, value_) EMBED_ATOMIC_OR_32(word_, value_)
-#define EMBED_ATOMIC_AND_32(word_, value_) atomic_fetch_and_explicit(&(word_)->value, (value_), memory_order_acq_rel)
+#define EMBED_ATOMIC_AND_32(word_, value_) __c11_atomic_fetch_and(&(word_)->value, (value_), __ATOMIC_ACQ_REL)
 #define EMBED_ATOMIC_AND_64(word_, value_) EMBED_ATOMIC_AND_32(word_, value_)
-#elif EMBED_ATOMIC_ARM == 3
+#elif (EMBED_ATOMIC_ARM == 2) || (EMBED_ATOMIC_ARM == 3)
 #define EMBED_ATOMIC_LOAD(word_) __atomic_load_n(&(word_)->value, __ATOMIC_ACQUIRE)
 #define EMBED_ATOMIC_FENCE() ((void)0)
 #define EMBED_ATOMIC_ORDERED() __atomic_thread_fence(__ATOMIC_SEQ_CST)
@@ -572,19 +573,17 @@ The primitives of the device arm, on the device atomics of CUDA.
 
 > **Note:** The device atomics take unsigned int for 32 bits and unsigned long long for 64. The casts read the same bits as the unsigned words that they are.
 
-The primitives of the C11 arm, on the explicit atomics of stdatomic.h.
+The primitives of the C11 arm under clang, on its `__c11_atomic` builtins.
 
-> **Note:** The load has acquire ordering, the store release ordering, and each read-modify-write both. The orders are in the calls, so [`EMBED_ATOMIC_FENCE`](#EMBED_ATOMIC_LOAD) is empty. The generic calls take either width, so each 64-bit primitive is the 32-bit one.
+> **Note:** clang refuses its `__atomic` builtins on an `_Atomic` word, and takes these on one. Its stdatomic.h makes each explicit call of C11 one of these builtins, so the code is that of the explicit calls.
 
-The primitives of the builtin arm, on the `__atomic` builtins of GCC and clang.
+> **Note:** The load has acquire ordering, the store release ordering, and each read-modify-write both. The orders are in the calls, so [`EMBED_ATOMIC_FENCE`](#EMBED_ATOMIC_LOAD) is empty. The builtins take either width, so each 64-bit primitive is the 32-bit one.
+
+The primitives of the builtin arm, on the `__atomic` builtins of GCC and clang, and of the C11 arm under GCC.
+
+> **Note:** GCC takes its `__atomic` builtins on an `_Atomic` word as on a plain one. Its stdatomic.h makes each explicit call of C11 one of these builtins, so the code of the C11 arm is that of the explicit calls.
 
 > **Note:** The orders are those of the C11 arm, and they are in the calls, so [`EMBED_ATOMIC_FENCE`](#EMBED_ATOMIC_LOAD) is empty. The builtins take either width, so each 64-bit primitive is the 32-bit one.
-
-The primitives of the MSVC arm, on the interlocked intrinsics.
-
-> **Note:** MSVC's intrinsics take a long for 32 bits and an `__int64` for 64. The casts read the same bits as the unsigned words that they are.
-
-> **Note:** A plain volatile read and write of a 32-bit word are one step each on every target of MSVC. Those of a 64-bit word are one step on its 64-bit targets. The fences give them their ordering.
 
 ### `EMBED_ATOMIC_OPERATIONS` { #EMBED_ATOMIC_OPERATIONS }
 
@@ -750,10 +749,10 @@ Defines the dispatch table of one atomic width. A call through it folds to a dir
 #if (EMBED_ATOMIC_ARM == 1) || (EMBED_ATOMIC_ARM == 4)
 #define EMBED_ATOMIC_CAS_32(word_, expected_, value_) \
     EMBED_CALL(embed_atomic_cas_u32, EmbedAtomicCasU32Cfg, (word_), (expected_), (value_))
-#elif EMBED_ATOMIC_ARM == 2
+#elif (EMBED_ATOMIC_ARM == 2) && EMBED_HAS_BUILTIN(__c11_atomic_load)
 #define EMBED_ATOMIC_CAS_32(word_, expected_, value_) \
-    ((embed_bool)atomic_compare_exchange_strong_explicit(&(word_)->value, (expected_), (value_), memory_order_acq_rel, \
-                                                         memory_order_acquire))
+    ((embed_bool)__c11_atomic_compare_exchange_strong(&(word_)->value, (expected_), (value_), __ATOMIC_ACQ_REL, \
+                                                      __ATOMIC_ACQUIRE))
 #else
 #define EMBED_ATOMIC_CAS_32(word_, expected_, value_) \
     ((embed_bool)__atomic_compare_exchange_n(&(word_)->value, (expected_), (value_), 0, __ATOMIC_ACQ_REL, \
@@ -765,11 +764,11 @@ The compare-and-swap on an arm whose primitive gives the word that it found.
 
 The swap occurred where that word is the expected word. Otherwise, \*expected takes the word that the primitive found.
 
-The compare-and-swap of the C11 arm, the strong form, with acquire and release ordering where it swaps and acquire ordering where it does not. Where it does not swap, \*`expected_` takes the word that it found.
+The strong compare-and-swap of the C11 arm under clang. It has acquire and release ordering where it swaps, and acquire ordering where it does not. Where it does not swap, \*`expected_` takes the word that it found.
 
-> **Note:** The generic call takes either width, so the 64-bit form is the 32-bit one. The cast converts the `_Bool` of the call to [`embed_bool`](embed_types.md#embed_bool).
+> **Note:** The builtin takes either width, so the 64-bit form is the 32-bit one. The cast converts the `_Bool` of the builtin to [`embed_bool`](embed_types.md#embed_bool).
 
-The compare-and-swap of the builtin arm, the strong form, with the orders of the C11 arm. Where it does not swap, \*`expected_` takes the word that it found.
+The compare-and-swap of the builtin arm, and of the C11 arm under GCC, the strong form, with the orders of the C11 arm. Where it does not swap, \*`expected_` takes the word that it found.
 
 > **Note:** The builtin takes either width, so the 64-bit form is the 32-bit one. The cast converts the bool of the builtin to [`embed_bool`](embed_types.md#embed_bool).
 
@@ -781,7 +780,7 @@ The compare-and-swap of the builtin arm, the strong form, with the orders of the
 #define EMBED_ATOMIC_CAS_64(word_, expected_, value_) \
     EMBED_CALL(embed_atomic_cas_u64, EmbedAtomicCasU64Cfg, (word_), (expected_), (value_))
 #endif
-#elif EMBED_ATOMIC_ARM == 2
+#elif (EMBED_ATOMIC_ARM == 2) && EMBED_HAS_BUILTIN(__c11_atomic_load)
 #define EMBED_ATOMIC_CAS_64(word_, expected_, value_) EMBED_ATOMIC_CAS_32(word_, expected_, value_)
 #else
 #define EMBED_ATOMIC_CAS_64(word_, expected_, value_) EMBED_ATOMIC_CAS_32(word_, expected_, value_)
@@ -823,7 +822,7 @@ The operations of [`embed_atomic_word`](#embed_atomic_word), each the operation 
 ### `embed_atomic_usize_load` { #embed_atomic_usize_load }
 
 ```c
-#if SIZE_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_SIZE_MAX == 0xFFFFFFFFFFFFFFFFu
 #define embed_atomic_usize_load embed_atomic_u64_load
 #define embed_atomic_usize_store embed_atomic_u64_store
 #define embed_atomic_usize_exchange embed_atomic_u64_exchange
@@ -853,7 +852,7 @@ The operations of [`embed_atomic_usize`](#embed_atomic_usize), each the operatio
 ### `embed_atomic_uptr_load` { #embed_atomic_uptr_load }
 
 ```c
-#if UINTPTR_MAX == 0xFFFFFFFFFFFFFFFFu
+#if EMBED_ADDRESS_MAX == 0xFFFFFFFFFFFFFFFFu
 #define embed_atomic_uptr_load embed_atomic_u64_load
 #define embed_atomic_uptr_store embed_atomic_u64_store
 #define embed_atomic_uptr_exchange embed_atomic_u64_exchange
@@ -871,6 +870,37 @@ The operations of [`embed_atomic_uptr`](#embed_atomic_uptr), each the operation 
 The operations of [`embed_atomic_uptr`](#embed_atomic_uptr), each the operation of [`embed_atomic_u32`](#embed_atomic_u32) with the same suffix.
 
 ## Functions
+
+### `_ReadWriteBarrier` { #_ReadWriteBarrier }
+
+```c
+#if EMBED_ATOMIC_ARM == 1
+#elif (EMBED_ATOMIC_ARM == 2) && EMBED_HAS_BUILTIN(__c11_atomic_load)
+#elif (EMBED_ATOMIC_ARM == 2) || (EMBED_ATOMIC_ARM == 3)
+#else
+void _ReadWriteBarrier(void);
+long __cdecl _InterlockedExchange(long volatile *_Target, long _Value);
+long __cdecl _InterlockedCompareExchange(long volatile *_Destination, long _Exchange, long _Comparand);
+long __cdecl _InterlockedExchangeAdd(long volatile *_Addend, long _Value);
+long _InterlockedOr(long volatile *_Value, long _Mask);
+long _InterlockedAnd(long volatile *_Value, long _Mask);
+#if EMBED_ATOMIC_HAS_64
+__int64 _InterlockedExchange64(__int64 volatile *_Target, __int64 _Value);
+__int64 _InterlockedCompareExchange64(__int64 volatile *_Destination, __int64 _Exchange, __int64 _Comparand);
+__int64 _InterlockedExchangeAdd64(__int64 volatile *_Addend, __int64 _Value);
+__int64 _InterlockedOr64(__int64 volatile *_Value, __int64 _Mask);
+__int64 _InterlockedAnd64(__int64 volatile *_Value, __int64 _Mask);
+#endif
+#endif
+```
+
+The primitives of the MSVC arm, on the interlocked intrinsics.
+
+> **Note:** MSVC's intrinsics take a long for 32 bits and an `__int64` for 64. The casts read the same bits as the unsigned words that they are.
+
+> **Note:** A plain volatile read and write of a 32-bit word are one step each on every target of MSVC. Those of a 64-bit word are one step on its 64-bit targets. The fences give them their ordering.
+
+> **Note:** Each declaration below is the one in the intrin0.inl.h of MSVC. A unit that also includes intrin.h then declares each name twice the same way. MSVC puts `__cdecl` on three of them, and ignores it on x64.
 
 ### `embed_atomic_cas_u32` { #embed_atomic_cas_u32 }
 

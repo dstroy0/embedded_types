@@ -28,7 +28,7 @@
 #define RING_PUSHES (RING_SLOTS / RING_THREADS)
 
 /** @brief The bits of a job pointer, which the check of the job folds. */
-#define POINTER_BITS (8u * (unsigned int)sizeof(uintptr_t))
+#define POINTER_BITS (8u * (unsigned int)EMBED_SIZEOF(embed_address))
 
 /** @brief The flags of a slot after each step of its life, lane bits aside. */
 #define LIFE_GRANT_BITS EMBED_TICKET_GRANTED_BIT

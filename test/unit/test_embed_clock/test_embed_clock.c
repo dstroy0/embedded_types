@@ -56,7 +56,7 @@ void test_the_counter_follows_the_family_and_the_stated_source_holds(void)
 
 void test_the_register_is_the_pointer_width_and_holds_the_word(void)
 {
-    TEST_ASSERT_EQUAL_UINT_MESSAGE(sizeof(void *) * 8u, EMBED_REGISTER_BITS, "the width of a pointer");
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(EMBED_SIZEOF(void *) * 8u, EMBED_REGISTER_BITS, "the width of a pointer");
     TEST_ASSERT_TRUE_MESSAGE(EMBED_WORD_BITS <= EMBED_REGISTER_BITS, "the word fits the register");
 }
 

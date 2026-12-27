@@ -44,7 +44,7 @@ The word is [`embed_word`](api/embed_types.md#embed_word), the register that eac
 | [`embed_ticket_ring.h`](api/embed_ticket_ring.md)                 | the ticket ring: a ring of job slots that a ticket indexes, with a push and a pop inside a pass through a turnstile                                                                                                                                                                                        |
 | [`embed_lane.h`](api/embed_lane.md)                               | the lane, its loads, fills, arithmetic and byte masks, the mask of a count, the bytes before a set byte, and the bytes two lanes differ in                                                                                                                                                                 |
 
-No header allocates memory or runs code at startup. The first three include only `stddef.h` and `stdint.h`. Each entry of the atomics and the lane has `EMBED_HOST_DEVICE`, so a kernel calls the same functions that a host walk calls.
+No header allocates memory or runs code at startup. No header includes a header of the C library. Each entry of the atomics and the lane has `EMBED_HOST_DEVICE`, so a kernel calls the same functions that a host walk calls.
 
 [The ABI](abi.md) states the types, the host hooks of the turnstile and the stamp of the ticket ring. It also states each value that follows the width of the word, and each macro that a build can set.
 
@@ -73,7 +73,7 @@ EMBED_TABLE_LAYOUT(ScanNs, length, is_empty);
 
 [`embed_raw_word`](api/embed_types.md#embed_raw_word) is `embed_word` with `EMBED_RAW` on it. That attribute lowers the alignment to 1 and permits access through an alias. C leaves a read through the plain `embed_word` undefined where the address is not a multiple of the word width.
 
-[`EMBED_TABLE_LAYOUT`](api/embed_dispatch_layout.md#EMBED_TABLE_LAYOUT) emits one static assertion for the byte offset of each member, and one for `sizeof(ScanNs)`. The build fails where the list leaves out a member, or where padding comes between two members.
+[`EMBED_TABLE_LAYOUT`](api/embed_dispatch_layout.md#EMBED_TABLE_LAYOUT) emits one static assertion for the byte offset of each member, and one for `EMBED_SIZEOF(ScanNs)`. The build fails where the list leaves out a member, or where padding comes between two members.
 
 ## What the headers guarantee
 
