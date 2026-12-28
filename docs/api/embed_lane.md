@@ -85,7 +85,7 @@ typedef embed_u64 embed_lane_mask;
 #endif
 ```
 
-The byte mask that the byte operations of a lane give, one bit for each byte, the lowest byte at the lowest bit. It is 32 bits wide up to a 32-byte lane, and 64 above it.
+The byte mask that the byte operations of a lane give, one bit a byte, the byte at the lowest address at the lowest bit. It is 32 bits wide up to a 32-byte lane, and 64 above it.
 
 ### `EmbedLaneMaskFirstCfg` { #EmbedLaneMaskFirstCfg }
 
@@ -544,12 +544,16 @@ The mask of the first `bytes_` bytes of a lane.
 ### `EMBED_LANE_NIBBLE_GATHER` { #EMBED_LANE_NIBBLE_GATHER }
 
 ```c
+#if EMBED_BIG_ENDIAN
+#define EMBED_LANE_NIBBLE_GATHER 0x08040201u
+#else
 #define EMBED_LANE_NIBBLE_GATHER 0x01020408u
+#endif
 ```
 
-The multiplier that gathers the four bytes of a 32-bit lane into one nibble. Each byte holds 1 or 0 in its lowest bit, and the lowest byte goes to the lowest bit.
+The multiplier that gathers the four bytes of a 32-bit lane into one nibble. Each byte holds 1 or 0 in its lowest bit, and the byte at the lowest address goes to the lowest bit.
 
-> **Note:** A multiply puts the four bits at bits 24 to 27 alone. The four powers of two in the multiplier set each bit of the product one time, with no carry between them. The top byte of the product is the nibble.
+> **Note:** A multiply puts the four bits at bits 24 to 27 alone. The four powers of two in the multiplier set each bit of the product one time, with no carry between them. The top byte of the product is the nibble. On a big-endian target, the byte at the lowest address is the highest byte of the 32-bit lane. The four powers of two then go in the reverse order.
 
 ## Functions
 
@@ -763,7 +767,7 @@ The 32-bit lanes of a lane shifted left by `count` bits, zeros shifted in.
 EMBED_HOST_DEVICE EMBED_INLINE embed_lane_mask embed_lane_bytes_equal(const EmbedLaneBytesEqualCfg *args);
 ```
 
-Which bytes of two lanes are equal, one bit a byte, the lowest byte the lowest bit.
+Which bytes of two lanes are equal, one bit a byte, the byte at the lowest address the lowest bit.
 
 - `[in]`: args The parameters, as EmbedLaneBytesEqualCfg holds them \[BORROWS\].
 
@@ -777,7 +781,7 @@ Which bytes of two lanes are equal, one bit a byte, the lowest byte the lowest b
 EMBED_HOST_DEVICE EMBED_INLINE embed_lane_mask embed_lane_bytes_zero(const EmbedLaneBytesZeroCfg *args);
 ```
 
-Which bytes of a lane are zero, one bit a byte, the lowest byte the lowest bit.
+Which bytes of a lane are zero, one bit a byte, the byte at the lowest address the lowest bit.
 
 - `[in]`: args The parameters, as EmbedLaneBytesZeroCfg holds them \[BORROWS\].
 
@@ -789,7 +793,7 @@ Which bytes of a lane are zero, one bit a byte, the lowest byte the lowest bit.
 EMBED_HOST_DEVICE EMBED_INLINE embed_lane_mask embed_lane_bytes_differ(const EmbedLaneBytesDifferCfg *args);
 ```
 
-Which bytes two lanes differ in, one bit a byte, the lowest byte the lowest bit.
+Which bytes two lanes differ in, one bit a byte, the byte at the lowest address the lowest bit.
 
 - `[in]`: args The parameters, as EmbedLaneBytesDifferCfg holds them \[BORROWS\].
 

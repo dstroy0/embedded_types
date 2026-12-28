@@ -174,8 +174,8 @@ typedef embed_lane embed_lane_raw EMBED_RAW;
 #endif
 
 /**
- * @brief The byte mask that the byte operations of a lane give, one bit for each byte, the lowest
- *        byte at the lowest bit. It is 32 bits wide up to a 32-byte lane, and 64 above it.
+ * @brief The byte mask that the byte operations of a lane give, one bit a byte, the byte at the
+ *        lowest address at the lowest bit. It is 32 bits wide up to a 32-byte lane, and 64 above it.
  */
 #if EMBED_LANE_BYTES <= 32u
 typedef embed_u32 embed_lane_mask;
@@ -625,13 +625,18 @@ EMBED_HOST_DEVICE EMBED_INLINE embed_lane embed_lane_shift_left_u32(const EmbedL
 
 /**
  * @brief The multiplier that gathers the four bytes of a 32-bit lane into one nibble. Each byte holds
- *        1 or 0 in its lowest bit, and the lowest byte goes to the lowest bit.
+ *        1 or 0 in its lowest bit, and the byte at the lowest address goes to the lowest bit.
  *
  * @note A multiply puts the four bits at bits 24 to 27 alone. The four powers of two in the multiplier
  *       set each bit of the product one time, with no carry between them. The top byte of the product
- *       is the nibble.
+ *       is the nibble. On a big-endian target, the byte at the lowest address is the highest byte of
+ *       the 32-bit lane. The four powers of two then go in the reverse order.
  */
+#if EMBED_BIG_ENDIAN
+#define EMBED_LANE_NIBBLE_GATHER 0x08040201u
+#else
 #define EMBED_LANE_NIBBLE_GATHER 0x01020408u
+#endif
 
 /** @brief The parameters of embed_lane_bytes_equal. */
 typedef struct
@@ -641,7 +646,7 @@ typedef struct
 } EmbedLaneBytesEqualCfg;
 
 /**
- * @brief Which bytes of two lanes are equal, one bit a byte, the lowest byte the lowest bit.
+ * @brief Which bytes of two lanes are equal, one bit a byte, the byte at the lowest address the lowest bit.
  *
  * @param[in] args The parameters, as EmbedLaneBytesEqualCfg holds them [BORROWS].
  * @return         The mask.
@@ -697,7 +702,7 @@ typedef struct
 } EmbedLaneBytesZeroCfg;
 
 /**
- * @brief Which bytes of a lane are zero, one bit a byte, the lowest byte the lowest bit.
+ * @brief Which bytes of a lane are zero, one bit a byte, the byte at the lowest address the lowest bit.
  *
  * @param[in] args The parameters, as EmbedLaneBytesZeroCfg holds them [BORROWS].
  * @return         The mask.
@@ -716,7 +721,7 @@ typedef struct
 } EmbedLaneBytesDifferCfg;
 
 /**
- * @brief Which bytes two lanes differ in, one bit a byte, the lowest byte the lowest bit.
+ * @brief Which bytes two lanes differ in, one bit a byte, the byte at the lowest address the lowest bit.
  *
  * @param[in] args The parameters, as EmbedLaneBytesDifferCfg holds them [BORROWS].
  * @return         The mask.
