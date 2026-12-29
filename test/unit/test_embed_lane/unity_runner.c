@@ -19,6 +19,7 @@ extern void test_the_first_byte_of_a_mask_is_the_lowest_bit_set(void);
 extern void test_the_mask_of_a_count_sets_that_many_first_bytes(void);
 extern void test_the_bytes_before_the_first_set_byte_end_there(void);
 extern void test_the_bytes_two_lanes_differ_in_are_the_bits_set(void);
+extern void test_a_lane_has_a_zero_where_any_byte_is_zero_and_the_mask_agrees(void);
 extern void test_the_exact_divide_by_255_holds_in_every_lane_over_every_product(void);
 
 
@@ -93,7 +94,8 @@ int main(void)
   run_test(test_the_mask_of_a_count_sets_that_many_first_bytes, "test_the_mask_of_a_count_sets_that_many_first_bytes", 256);
   run_test(test_the_bytes_before_the_first_set_byte_end_there, "test_the_bytes_before_the_first_set_byte_end_there", 265);
   run_test(test_the_bytes_two_lanes_differ_in_are_the_bits_set, "test_the_bytes_two_lanes_differ_in_are_the_bits_set", 281);
-  run_test(test_the_exact_divide_by_255_holds_in_every_lane_over_every_product, "test_the_exact_divide_by_255_holds_in_every_lane_over_every_product", 301);
+  run_test(test_a_lane_has_a_zero_where_any_byte_is_zero_and_the_mask_agrees, "test_a_lane_has_a_zero_where_any_byte_is_zero_and_the_mask_agrees", 301);
+  run_test(test_the_exact_divide_by_255_holds_in_every_lane_over_every_product, "test_the_exact_divide_by_255_holds_in_every_lane_over_every_product", 329);
 
   return UNITY_END();
 }

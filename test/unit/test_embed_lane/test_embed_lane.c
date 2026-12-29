@@ -298,6 +298,34 @@ void test_the_bytes_two_lanes_differ_in_are_the_bits_set(void)
         "equal lanes differ in no byte");
 }
 
+void test_a_lane_has_a_zero_where_any_byte_is_zero_and_the_mask_agrees(void)
+{
+    static const embed_u8 s_fills[] = {0x01u, 0x7fu, 0x80u, 0x81u, 0xffu};
+    embed_u8 bytes[EMBED_LANE_BYTES];
+    for (unsigned int fill = 0u; fill < EMBED_SIZEOF(s_fills); fill += 1u)
+    {
+        bytes_set(bytes, EMBED_LANE_BYTES, s_fills[fill]);
+        const embed_lane whole = EMBED_CALL(embed_lane_table.load, EmbedLaneLoadCfg, .at = bytes);
+        TEST_ASSERT_FALSE_MESSAGE(EMBED_CALL(embed_lane_table.has_zero, EmbedLaneHasZeroCfg, .lane = whole),
+                                  "a lane with no zero byte has no zero");
+        for (unsigned int place = 0u; place < EMBED_LANE_BYTES; place += 1u)
+        {
+            bytes[place] = 0u;
+            const embed_lane holed = EMBED_CALL(embed_lane_table.load, EmbedLaneLoadCfg, .at = bytes);
+            TEST_ASSERT_TRUE_MESSAGE(EMBED_CALL(embed_lane_table.has_zero, EmbedLaneHasZeroCfg, .lane = holed),
+                                     "one zero byte at any place is a zero");
+            TEST_ASSERT_EQUAL_HEX64_MESSAGE(
+                bit_of(place), (embed_u64)EMBED_CALL(embed_lane_table.bytes_zero, EmbedLaneBytesZeroCfg, .lane = holed),
+                "the mask marks the same byte");
+            bytes[place] = s_fills[fill];
+        }
+    }
+    bytes_set(bytes, EMBED_LANE_BYTES, 0u);
+    TEST_ASSERT_TRUE_MESSAGE(EMBED_CALL(embed_lane_table.has_zero, EmbedLaneHasZeroCfg,
+                                        .lane = EMBED_CALL(embed_lane_table.load, EmbedLaneLoadCfg, .at = bytes)),
+                             "a lane of zeros has a zero");
+}
+
 void test_the_exact_divide_by_255_holds_in_every_lane_over_every_product(void)
 {
     // The identity of the blend, with x as a * b + 128: (x + (x >> 8)) >> 8 is (a * b + 127) / 255 for every

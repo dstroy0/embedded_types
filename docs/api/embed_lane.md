@@ -61,6 +61,36 @@ typedef char embed_lane_chars EMBED_VECTOR(EMBED_LANE_BYTES);
 
 The view of the lane as char, the shape that the byte mask builtin of the compiler reads.
 
+### `embed_lane_u16s` { #embed_lane_u16s }
+
+```c
+#if EMBED_LANE_HAS_ZERO_NARROWS
+typedef embed_u16 embed_lane_u16s EMBED_VECTOR(EMBED_LANE_BYTES);
+#endif
+```
+
+The view of the lane as 16-bit lanes, which [`embed_lane_has_zero`](#embed_lane_has_zero) shifts and then narrows.
+
+### `embed_lane_narrowed` { #embed_lane_narrowed }
+
+```c
+#if EMBED_LANE_HAS_ZERO_NARROWS
+typedef embed_u8 embed_lane_narrowed EMBED_VECTOR(8);
+#endif
+```
+
+The narrowed compare of [`embed_lane_has_zero`](#embed_lane_has_zero): one byte for each 16-bit lane, 64 bits.
+
+### `embed_lane_narrowed_u64` { #embed_lane_narrowed_u64 }
+
+```c
+#if EMBED_LANE_HAS_ZERO_NARROWS
+typedef embed_u64 embed_lane_narrowed_u64 EMBED_VECTOR(8);
+#endif
+```
+
+The narrowed compare as one 64-bit value, which a general register holds.
+
 ### `embed_lane_raw` { #embed_lane_raw }
 
 ```c
@@ -377,6 +407,19 @@ The parameters of [`embed_lane_bytes_differ`](#embed_lane_bytes_differ).
 - `one`: A lane.
 - `other`: The lane to compare it with.
 
+### `EmbedLaneHasZeroCfg` { #EmbedLaneHasZeroCfg }
+
+```c
+typedef struct
+{
+    const embed_lane lane; /**< A lane. */
+} EmbedLaneHasZeroCfg;
+```
+
+The parameters of [`embed_lane_has_zero`](#embed_lane_has_zero).
+
+- `lane`: A lane.
+
 ### `EmbedLaneNs` { #EmbedLaneNs }
 
 ```c
@@ -401,6 +444,7 @@ typedef struct
     embed_lane_mask (*bytes_equal)(const EmbedLaneBytesEqualCfg *args);   /**< embed_lane_bytes_equal. */
     embed_lane_mask (*bytes_zero)(const EmbedLaneBytesZeroCfg *args);     /**< embed_lane_bytes_zero. */
     embed_lane_mask (*bytes_differ)(const EmbedLaneBytesDifferCfg *args); /**< embed_lane_bytes_differ. */
+    embed_bool (*has_zero)(const EmbedLaneHasZeroCfg *args);              /**< embed_lane_has_zero. */
 } EmbedLaneNs;
 ```
 
@@ -515,6 +559,22 @@ Set to 1 by the build to take the portable arm on any target, else 0.
 The arm the lane takes: [`EMBED_LANE_VECTOR`](#EMBED_LANE_VECTOR) is 1 and [`EMBED_LANE_PLAIN`](#EMBED_LANE_VECTOR) 0, or the other way.
 
 > **Note:** The vector arm needs the vector type of the compiler, [`EMBED_HAS_VECTOR_SIZE`](embed_compiler_directives.md#EMBED_HAS_VECTOR_SIZE). A CUDA device does not take it, because its compiler retains the lanes of a thread in registers from the struct.
+
+### `EMBED_LANE_HAS_ZERO_NARROWS` { #EMBED_LANE_HAS_ZERO_NARROWS }
+
+```c
+#if EMBED_LANE_VECTOR && (EMBED_LANE_BITS == 128) && !EMBED_HAS_BYTE_MASK_128 && EMBED_HAS_BUILTIN(__builtin_convertvector)
+#define EMBED_LANE_HAS_ZERO_NARROWS 1
+#else
+#define EMBED_LANE_HAS_ZERO_NARROWS 0
+#endif
+```
+
+Set to 1 where [`embed_lane_has_zero`](#embed_lane_has_zero) narrows the compare of a 128-bit lane to 64 bits, else 0.
+
+> **Note:** The vector arm takes it at 128 bits, where the target has no byte mask builtin and the compiler has `__builtin_convertvector`. NEON is such a target.
+
+> **Note:** Both arms define this macro. Test it with `#if`.
 
 ### `EMBED_LANE_MASK_ALL` { #EMBED_LANE_MASK_ALL }
 
@@ -799,6 +859,24 @@ Which bytes two lanes differ in, one bit a byte, the byte at the lowest address 
 
 \*\*Returns:\*\* The mask.
 
+### `embed_lane_has_zero` { #embed_lane_has_zero }
+
+```c
+EMBED_HOST_DEVICE EMBED_INLINE embed_bool embed_lane_has_zero(const EmbedLaneHasZeroCfg *args);
+```
+
+Whether any byte of a lane is zero.
+
+- `[in]`: args The parameters, as EmbedLaneHasZeroCfg holds them \[BORROWS\].
+
+\*\*Returns:\*\* [`EMBED_TRUE`](embed_types.md#EMBED_TRUE) where one or more bytes of the lane are zero, else [`EMBED_FALSE`](embed_types.md#EMBED_FALSE).
+
+> **Note:** The answer is the same as [`embed_lane_bytes_zero`](#embed_lane_bytes_zero)(...) != 0, but this call builds no mask. A walk that finds few lanes with a zero byte calls this first. It calls [`embed_lane_bytes_zero`](#embed_lane_bytes_zero) on a hit.
+
+> **Note:** On the vector arm, the code compares the bytes with zero as a byte vector. Where the compiler has the byte mask builtin for the width of the lane, the code tests that mask. Where [`EMBED_LANE_HAS_ZERO_NARROWS`](#EMBED_LANE_HAS_ZERO_NARROWS) is 1, the code shifts each 16-bit lane right by 4 bits and narrows it to its low byte. That keeps four bits of each byte, in 64 bits. Otherwise an or joins the 32-bit lanes of the compare.
+
+> **Note:** On the portable arm, each 32-bit lane takes the borrow test for a zero byte, and an or joins the results. The test can mark a wrong byte above a zero byte, but never a lane with no zero byte.
+
 ## Tables
 
 ### `embed_lane_table` { #embed_lane_table }
@@ -822,7 +900,8 @@ EMBED_TABLE_STORAGE EmbedLaneNs embed_lane_table EMBED_UNUSED = {embed_lane_mask
                                                                  embed_lane_shift_left_u32,
                                                                  embed_lane_bytes_equal,
                                                                  embed_lane_bytes_zero,
-                                                                 embed_lane_bytes_differ};
+                                                                 embed_lane_bytes_differ,
+                                                                 embed_lane_has_zero};
 ```
 
 The table of [`embed_lane`](#embed_lane).h. A call through it folds to a direct call under the optimizer and LTO.

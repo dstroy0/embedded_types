@@ -157,6 +157,31 @@ typedef struct
 } embed_lane;
 #endif
 
+/**
+ * @brief Set to 1 where embed_lane_has_zero narrows the compare of a 128-bit lane to 64 bits, else 0.
+ *
+ * @note The vector arm takes it at 128 bits, where the target has no byte mask builtin and the compiler
+ *       has __builtin_convertvector. NEON is such a target.
+ * @note Both arms define this macro. Test it with #if.
+ */
+#if EMBED_LANE_VECTOR && (EMBED_LANE_BITS == 128) && !EMBED_HAS_BYTE_MASK_128 &&                                       \
+    EMBED_HAS_BUILTIN(__builtin_convertvector)
+#define EMBED_LANE_HAS_ZERO_NARROWS 1
+#else
+#define EMBED_LANE_HAS_ZERO_NARROWS 0
+#endif
+
+#if EMBED_LANE_HAS_ZERO_NARROWS
+/** @brief The view of the lane as 16-bit lanes, which embed_lane_has_zero shifts and then narrows. */
+typedef embed_u16 embed_lane_u16s EMBED_VECTOR(EMBED_LANE_BYTES);
+
+/** @brief The narrowed compare of embed_lane_has_zero: one byte for each 16-bit lane, 64 bits. */
+typedef embed_u8 embed_lane_narrowed EMBED_VECTOR(8);
+
+/** @brief The narrowed compare as one 64-bit value, which a general register holds. */
+typedef embed_u64 embed_lane_narrowed_u64 EMBED_VECTOR(8);
+#endif
+
 EMBED_STATIC_ASSERT(EMBED_SIZEOF(embed_lane) == EMBED_LANE_BYTES, "embed_lane must be exactly EMBED_LANE_BYTES wide");
 
 #if EMBED_LANE_VECTOR
@@ -731,6 +756,64 @@ EMBED_HOST_DEVICE EMBED_INLINE embed_lane_mask embed_lane_bytes_differ(const Emb
     return EMBED_LANE_MASK_ALL & ~EMBED_CALL(embed_lane_bytes_equal, EmbedLaneBytesEqualCfg, args->one, args->other);
 }
 
+/** @brief The parameters of embed_lane_has_zero. */
+typedef struct
+{
+    const embed_lane lane; /**< A lane. */
+} EmbedLaneHasZeroCfg;
+
+/**
+ * @brief Whether any byte of a lane is zero.
+ *
+ * @param[in] args The parameters, as EmbedLaneHasZeroCfg holds them [BORROWS].
+ * @return         EMBED_TRUE where one or more bytes of the lane are zero, else EMBED_FALSE.
+ * @note The answer is the same as embed_lane_bytes_zero(...) != 0, but this call builds no mask. A walk
+ *       that finds few lanes with a zero byte calls this first. It calls embed_lane_bytes_zero on a hit.
+ * @note On the vector arm, the code compares the bytes with zero as a byte vector. Where the compiler
+ *       has the byte mask builtin for the width of the lane, the code tests that mask. Where
+ *       EMBED_LANE_HAS_ZERO_NARROWS is 1, the code shifts each 16-bit lane right by 4 bits and narrows
+ *       it to its low byte. That keeps four bits of each byte, in 64 bits. Otherwise an or joins the
+ *       32-bit lanes of the compare.
+ * @note On the portable arm, each 32-bit lane takes the borrow test for a zero byte, and an or joins
+ *       the results. The test can mark a wrong byte above a zero byte, but never a lane with no zero byte.
+ */
+EMBED_HOST_DEVICE EMBED_INLINE embed_bool embed_lane_has_zero(const EmbedLaneHasZeroCfg *args)
+{
+#if EMBED_LANE_VECTOR
+    const embed_lane_bytes zero = {0u};
+    // Explicit casts view the lane as its bytes, and read the signed bytes of the compare, 0 or -1, as 0 or 0xFF
+    const embed_lane_bytes found = (embed_lane_bytes)((embed_lane_bytes)args->lane == zero);
+#if EMBED_HAS_BYTE_MASK_256 && (EMBED_LANE_BITS == 256)
+    // Explicit cast converts the comparison, an int of 0 or 1, to embed_bool
+    return (embed_bool)(EMBED_BYTE_MASK_256((embed_lane_chars)found) != 0);
+#elif EMBED_HAS_BYTE_MASK_128 && (EMBED_LANE_BITS == 128)
+    // Explicit cast converts the comparison, an int of 0 or 1, to embed_bool
+    return (embed_bool)(EMBED_BYTE_MASK_128((embed_lane_chars)found) != 0);
+#elif EMBED_LANE_HAS_ZERO_NARROWS
+    // Explicit casts view the compare as 16-bit lanes, and the narrowed bytes as one 64-bit value
+    const embed_lane_narrowed narrowed = __builtin_convertvector((embed_lane_u16s)found >> 4u, embed_lane_narrowed);
+    // Explicit cast converts the comparison, an int of 0 or 1, to embed_bool
+    return (embed_bool)(((embed_lane_narrowed_u64)narrowed)[0] != 0u);
+#else
+    // Explicit cast views the compare as the 32-bit lanes again
+    const embed_lane words = (embed_lane)found;
+    embed_u32 joined = 0u;
+#define EMBED_LANE_HAS_ZERO_WORD(at_) joined |= words[at_];
+    EMBED_LANE_WORDS(EMBED_LANE_HAS_ZERO_WORD)
+#undef EMBED_LANE_HAS_ZERO_WORD
+    // Explicit cast converts the comparison, an int of 0 or 1, to embed_bool
+    return (embed_bool)(joined != 0u);
+#endif
+#else
+    embed_u32 joined = 0u;
+#define EMBED_LANE_HAS_ZERO_WORD(at_) joined |= (args->lane.at[at_] - 0x01010101u) & ~args->lane.at[at_] & 0x80808080u;
+    EMBED_LANE_WORDS(EMBED_LANE_HAS_ZERO_WORD)
+#undef EMBED_LANE_HAS_ZERO_WORD
+    // Explicit cast converts the comparison, an int of 0 or 1, to embed_bool
+    return (embed_bool)(joined != 0u);
+#endif
+}
+
 /**
  * @brief The dispatch table of embed_lane.h: one member for each public function, in the order of the header.
  *
@@ -757,10 +840,11 @@ typedef struct
     embed_lane_mask (*bytes_equal)(const EmbedLaneBytesEqualCfg *args);   /**< embed_lane_bytes_equal. */
     embed_lane_mask (*bytes_zero)(const EmbedLaneBytesZeroCfg *args);     /**< embed_lane_bytes_zero. */
     embed_lane_mask (*bytes_differ)(const EmbedLaneBytesDifferCfg *args); /**< embed_lane_bytes_differ. */
+    embed_bool (*has_zero)(const EmbedLaneHasZeroCfg *args);              /**< embed_lane_has_zero. */
 } EmbedLaneNs;
 EMBED_TABLE_LAYOUT(EmbedLaneNs, mask_first, mask_before, load, load_aligned, put, put_aligned, fill_u32, fill_byte,
                    bitwise_and, bitwise_or, bitwise_xor, add_u32, sub_u32, mul_u32, shift_right_u32, shift_left_u32,
-                   bytes_equal, bytes_zero, bytes_differ);
+                   bytes_equal, bytes_zero, bytes_differ, has_zero);
 
 /**
  * @brief The table of embed_lane.h. A call through it folds to a direct call under the optimizer and LTO.
@@ -785,7 +869,8 @@ EMBED_TABLE_STORAGE EmbedLaneNs embed_lane_table EMBED_UNUSED = {embed_lane_mask
                                                                  embed_lane_shift_left_u32,
                                                                  embed_lane_bytes_equal,
                                                                  embed_lane_bytes_zero,
-                                                                 embed_lane_bytes_differ};
+                                                                 embed_lane_bytes_differ,
+                                                                 embed_lane_has_zero};
 
 EMBED_END_DECLS
 
