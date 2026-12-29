@@ -560,6 +560,22 @@ The arm the lane takes: [`EMBED_LANE_VECTOR`](#EMBED_LANE_VECTOR) is 1 and [`EMB
 
 > **Note:** The vector arm needs the vector type of the compiler, [`EMBED_HAS_VECTOR_SIZE`](embed_compiler_directives.md#EMBED_HAS_VECTOR_SIZE). A CUDA device does not take it, because its compiler retains the lanes of a thread in registers from the struct.
 
+### `EMBED_LANE_COMPARE_BY_CARRY` { #EMBED_LANE_COMPARE_BY_CARRY }
+
+```c
+#if EMBED_LANE_VECTOR && defined(__clang__) && defined(__ALTIVEC__)
+#define EMBED_LANE_COMPARE_BY_CARRY 1
+#else
+#define EMBED_LANE_COMPARE_BY_CARRY 0
+#endif
+```
+
+Set to 1 where the vector arm compares bytes by the carry test of each 32-bit lane, else 0.
+
+> **Note:** Under clang with AltiVec, a compare of two vectors has the type of an AltiVec bool vector. The compiler warns on each cast of it, and its -faltivec-src-compat=xl mode makes the compare one int. So there the vector arm uses no vector compare.
+
+> **Note:** Both arms define this macro. Test it with `#if`.
+
 ### `EMBED_LANE_HAS_ZERO_NARROWS` { #EMBED_LANE_HAS_ZERO_NARROWS }
 
 ```c
@@ -820,6 +836,24 @@ The 32-bit lanes of a lane shifted left by `count` bits, zeros shifted in.
 - `[in]`: args The parameters, as EmbedLaneShiftLeftU32Cfg holds them \[BORROWS\].
 
 \*\*Returns:\*\* The shifted lanes.
+
+### `embed_lane_compare_bytes` { #embed_lane_compare_bytes }
+
+```c
+#if EMBED_LANE_VECTOR
+EMBED_HOST_DEVICE EMBED_INLINE embed_lane_bytes embed_lane_compare_bytes(const EmbedLaneBytesEqualCfg *args);
+#endif
+```
+
+The bytes of two lanes compared: `0xFF` in each equal byte, and 0 in each other byte.
+
+- `[in]`: args The parameters, as EmbedLaneBytesEqualCfg holds them \[BORROWS\].
+
+\*\*Returns:\*\* The compare, as the bytes of the lane.
+
+> **Note:** [`embed_lane_bytes_equal`](#embed_lane_bytes_equal) and [`embed_lane_has_zero`](#embed_lane_has_zero) call this on the vector arm. It has no member in the table.
+
+> **Note:** Where [`EMBED_LANE_COMPARE_BY_CARRY`](#EMBED_LANE_COMPARE_BY_CARRY) is 1, each 32-bit lane finds its zero bytes of the difference by the carry test, as on the portable arm. A multiply by `0xFF` then fills each of those bytes.
 
 ### `embed_lane_bytes_equal` { #embed_lane_bytes_equal }
 

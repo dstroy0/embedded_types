@@ -158,6 +158,21 @@ typedef struct
 #endif
 
 /**
+ * @brief Set to 1 where the vector arm compares bytes by the carry test of each 32-bit lane, else 0.
+ *
+ * @note Under clang with AltiVec, a compare of two vectors has the type of an AltiVec bool vector.
+ *       The compiler warns on each cast of it, and its -faltivec-src-compat=xl mode makes the compare
+ *       one int.
+ *       So there the vector arm uses no vector compare.
+ * @note Both arms define this macro. Test it with #if.
+ */
+#if EMBED_LANE_VECTOR && defined(__clang__) && defined(__ALTIVEC__)
+#define EMBED_LANE_COMPARE_BY_CARRY 1
+#else
+#define EMBED_LANE_COMPARE_BY_CARRY 0
+#endif
+
+/**
  * @brief Set to 1 where embed_lane_has_zero narrows the compare of a 128-bit lane to 64 bits, else 0.
  *
  * @note The vector arm takes it at 128 bits, where the target has no byte mask builtin and the compiler
@@ -670,6 +685,34 @@ typedef struct
     const embed_lane other; /**< A lane. */
 } EmbedLaneBytesEqualCfg;
 
+#if EMBED_LANE_VECTOR
+/**
+ * @brief The bytes of two lanes compared: 0xFF in each equal byte, and 0 in each other byte.
+ *
+ * @param[in] args The parameters, as EmbedLaneBytesEqualCfg holds them [BORROWS].
+ * @return         The compare, as the bytes of the lane.
+ * @note embed_lane_bytes_equal and embed_lane_has_zero call this on the vector arm. It has no member in
+ *       the table.
+ * @note Where EMBED_LANE_COMPARE_BY_CARRY is 1, each 32-bit lane finds its zero bytes of the difference
+ *       by the carry test, as on the portable arm. A multiply by 0xFF then fills each of those bytes.
+ */
+EMBED_HOST_DEVICE EMBED_INLINE embed_lane_bytes embed_lane_compare_bytes(const EmbedLaneBytesEqualCfg *args)
+{
+#if EMBED_LANE_COMPARE_BY_CARRY
+    const embed_lane difference = args->one ^ args->other;
+    const embed_lane low_bits = EMBED_CALL(embed_lane_fill_u32, EmbedLaneFillU32Cfg, 0x7f7f7f7fu);
+    // A byte of the difference is zero where its high bit is clear after the carry test. The shift puts 1 in its low
+    // bit
+    const embed_lane zero_bytes = (~(((difference & low_bits) + low_bits) | difference | low_bits)) >> 7u;
+    // Explicit cast views the 32-bit lanes as bytes. The product puts 0xFF in each byte that holds 1, with no carry
+    return (embed_lane_bytes)(zero_bytes * 0xFFu);
+#else
+    // Explicit casts view each lane as its bytes, and read the signed bytes of the compare, 0 or -1, as 0 or 0xFF
+    return (embed_lane_bytes)((embed_lane_bytes)args->one == (embed_lane_bytes)args->other);
+#endif
+}
+#endif
+
 /**
  * @brief Which bytes of two lanes are equal, one bit a byte, the byte at the lowest address the lowest bit.
  *
@@ -686,8 +729,7 @@ EMBED_HOST_DEVICE EMBED_INLINE embed_lane_mask embed_lane_bytes_equal(const Embe
 {
     embed_lane_mask mask = 0u;
 #if EMBED_LANE_VECTOR
-    // Explicit casts view each lane as its bytes, and read the signed bytes of the compare, 0 or -1, as 0 or 0xFF
-    const embed_lane_bytes equal = (embed_lane_bytes)((embed_lane_bytes)args->one == (embed_lane_bytes)args->other);
+    const embed_lane_bytes equal = embed_lane_compare_bytes(args);
 #if EMBED_HAS_BYTE_MASK_256 && (EMBED_LANE_BITS == 256)
     // Explicit casts read the builtin's int as the 32 unsigned bits it holds
     mask = (embed_lane_mask)(embed_u32)EMBED_BYTE_MASK_256((embed_lane_chars)equal);
@@ -780,9 +822,8 @@ typedef struct
 EMBED_HOST_DEVICE EMBED_INLINE embed_bool embed_lane_has_zero(const EmbedLaneHasZeroCfg *args)
 {
 #if EMBED_LANE_VECTOR
-    const embed_lane_bytes zero = {0u};
-    // Explicit casts view the lane as its bytes, and read the signed bytes of the compare, 0 or -1, as 0 or 0xFF
-    const embed_lane_bytes found = (embed_lane_bytes)((embed_lane_bytes)args->lane == zero);
+    const embed_lane_bytes found = EMBED_CALL(embed_lane_compare_bytes, EmbedLaneBytesEqualCfg, args->lane,
+                                              EMBED_CALL(embed_lane_fill_u32, EmbedLaneFillU32Cfg, 0u));
 #if EMBED_HAS_BYTE_MASK_256 && (EMBED_LANE_BITS == 256)
     // Explicit cast converts the comparison, an int of 0 or 1, to embed_bool
     return (embed_bool)(EMBED_BYTE_MASK_256((embed_lane_chars)found) != 0);
