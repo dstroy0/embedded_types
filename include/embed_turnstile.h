@@ -50,8 +50,8 @@ EMBED_BEGIN_DECLS
  * @brief The lanes of a set: 64 on a host and on a device, and 4 on an embedded target. A build can set its own
  *        count before this header, from 1 to 64.
  *
- * @note EMBED_TARGET selects the default. A lane takes one cache line, so 64 lanes take 4 KiB, and an embedded
- *       target cannot give that to each set.
+ * @note EMBED_TARGET selects the default. A lane takes one cache line, so 64 lanes take 64 lines: 4 KiB at a line of
+ *       64 bytes. An embedded target cannot give that to each set.
  * @note The two passes of a CUDA build compile one set, so the device takes the count of the host.
  */
 #if !defined(EMBED_TURNSTILE_LANES)
@@ -109,12 +109,16 @@ EMBED_STATIC_ASSERT(EMBED_TURNSTILE_UNIT_SHIFT + EMBED_TURNSTILE_EXPONENT_MAX < 
  */
 #define EMBED_WAIT_INFINITE ((embed_word) ~(embed_word)0u)
 
-/** @brief One lane: its word on a cache line of its own, so that no pass shares the line of another. */
+/**
+ * @brief One lane: its word on a cache line of its own, so that no pass shares the line of another.
+ *
+ * @note The word stays at its width, 64 bits at max. The lane pads it out to EMBED_CACHE_LINE_BYTES.
+ */
 typedef struct
 {
-    EMBED_ALIGN(64u) embed_atomic_word word; /**< The lane word. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_atomic_word word; /**< The lane word. */
 } EmbedTurnstileLane;
-EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTurnstileLane) == 64u, "a lane takes one cache line");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTurnstileLane) == EMBED_CACHE_LINE_BYTES, "a lane takes one cache line");
 
 /**
  * @brief A set of turnstiles, zeros at rest: one to each thing workers read while a writer releases its parts.
@@ -124,9 +128,10 @@ EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTurnstileLane) == 64u, "a lane takes one c
  */
 typedef struct
 {
-    EmbedTurnstileLane lanes[EMBED_TURNSTILE_LANES];  /**< The lanes, those below the open count open. */
-    EMBED_ALIGN(64u) embed_atomic_word top_open_lane; /**< The place of the top open lane. */
-    EMBED_ALIGN(64u) embed_atomic_u32 queue_length;   /**< The workers that found every open lane busy. */
+    EmbedTurnstileLane lanes[EMBED_TURNSTILE_LANES]; /**< The lanes, those below the open count open. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_atomic_word top_open_lane; /**< The place of the top open lane. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_atomic_u32
+        queue_length; /**< The workers that found every open lane busy. */
 } EmbedTurnstiles;
 
 /** @brief A backoff's state, in the caller's locals: the clock at its start, and its exponent. */
@@ -505,7 +510,7 @@ EMBED_HOST_DEVICE EMBED_INLINE unsigned int embed_turnstile_enter(const EmbedTur
             EMBED_CALL(embed_turnstile_open_lane_count, EmbedTurnstileOpenLaneCountCfg, args->set);
         // Explicit cast takes the address's cache line mod the count, which is below EMBED_TURNSTILE_LANES
         const unsigned int start_lane =
-            (unsigned int)((args->address >> 6u) % (embed_atomic_uptr_value)open_lane_count);
+            (unsigned int)((args->address >> EMBED_CACHE_LINE_SHIFT) % (embed_atomic_uptr_value)open_lane_count);
         const unsigned int place =
             EMBED_CALL(embed_turnstile_spill, EmbedTurnstileSpillCfg, args->set, open_lane_count, start_lane);
 

@@ -611,6 +611,50 @@ The class of the target: [`EMBED_TARGET_HOST`](#EMBED_TARGET_HOST), [`EMBED_TARG
 
 > **Note:** Both arms define this macro. Test it with `#if`.
 
+### `EMBED_CACHE_LINE_BYTES` { #EMBED_CACHE_LINE_BYTES }
+
+```c
+#if !defined(EMBED_CACHE_LINE_BYTES)
+#if defined(__s390x__) || defined(__s390__)
+#define EMBED_CACHE_LINE_BYTES 256u
+#elif defined(_ARCH_PPC) || (defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__)))
+#define EMBED_CACHE_LINE_BYTES 128u
+#else
+#define EMBED_CACHE_LINE_BYTES 64u
+#endif
+#endif
+```
+
+The bytes of a line of the cache that the cores share. It is 256 on s390x, 128 on PowerPC and on Apple arm64, and 64 on each other target. A build can set its own before this header.
+
+> **Note:** A word that one core writes and other cores read takes a line of its own. Then a write to the line of another word does not evict it. Each struct that holds such a word aligns it to this size, so the size sets its layout.
+
+> **Note:** The words in those lines stay 64 bits wide at max. The rest of each line is padding.
+
+> **Note:** Both arms define this macro. Test it with `#if`.
+
+### `EMBED_CACHE_LINE_SHIFT` { #EMBED_CACHE_LINE_SHIFT }
+
+```c
+#if EMBED_CACHE_LINE_BYTES == 512u
+#define EMBED_CACHE_LINE_SHIFT 9u
+#elif EMBED_CACHE_LINE_BYTES == 256u
+#define EMBED_CACHE_LINE_SHIFT 8u
+#elif EMBED_CACHE_LINE_BYTES == 128u
+#define EMBED_CACHE_LINE_SHIFT 7u
+#elif EMBED_CACHE_LINE_BYTES == 64u
+#define EMBED_CACHE_LINE_SHIFT 6u
+#elif EMBED_CACHE_LINE_BYTES == 32u
+#define EMBED_CACHE_LINE_SHIFT 5u
+#endif
+EMBED_STATIC_ASSERT((1u << EMBED_CACHE_LINE_SHIFT) == EMBED_CACHE_LINE_BYTES,
+                    "EMBED_CACHE_LINE_SHIFT must be the shift of EMBED_CACHE_LINE_BYTES");
+```
+
+The shift of a line of the cache: `2^EMBED_CACHE_LINE_SHIFT` is [`EMBED_CACHE_LINE_BYTES`](#EMBED_CACHE_LINE_BYTES).
+
+> **Note:** An address shifted right by this count is the index of its line.
+
 ### `EMBED_ATOMIC_ARM` { #EMBED_ATOMIC_ARM }
 
 ```c

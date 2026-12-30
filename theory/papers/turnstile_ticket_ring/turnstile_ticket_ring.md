@@ -39,14 +39,14 @@ The **lane word** is the state of one turnstile lane. From bit 0 up, its fields 
 | 2    | sleeper    | a thread sleeps on the word with the futex contract                                               |
 | 3 up | generation | one count for each pass end, each close, each release and each takeover, which rolls at the width |
 
-The C defines the fields as `EMBED_TURNSTILE_BUSY_BIT`, `EMBED_TURNSTILE_CLOSED_BIT`, `EMBED_TURNSTILE_SLEEPER_BIT` and `EMBED_TURNSTILE_GENERATION_UNIT`, with the generation shift at 3. Each lane is one `embed_atomic_word`, the atomic word as wide as the machine word. Its alignment is 64 bytes, so that no lane shares a cache line with another:
+The C defines the fields as `EMBED_TURNSTILE_BUSY_BIT`, `EMBED_TURNSTILE_CLOSED_BIT`, `EMBED_TURNSTILE_SLEEPER_BIT` and `EMBED_TURNSTILE_GENERATION_UNIT`, with the generation shift at 3. Each lane is one `embed_atomic_word`, the atomic word as wide as the machine word. Its alignment is `EMBED_CACHE_LINE_BYTES`, so that no lane shares a cache line with another. The line is 256 bytes on s390x, 128 on PowerPC and on Apple arm64, and 64 on each other target. The word stays at its width, 64 bits at max, and the lane pads it out to the line:
 
 ```
 typedef struct
 {
-    EMBED_ALIGN(64u) embed_atomic_word word; /**< The lane word. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_atomic_word word; /**< The lane word. */
 } EmbedTurnstileLane;
-EMBED_STATIC_ASSERT(sizeof(EmbedTurnstileLane) == 64u, "a lane takes one cache line");
+EMBED_STATIC_ASSERT(sizeof(EmbedTurnstileLane) == EMBED_CACHE_LINE_BYTES, "a lane takes one cache line");
 ```
 
 The **stamp** is the capability that the ring indexes by. It is one atomic machine word: the ticket in the low `EMBED_TICKET_BITS` bits, a 16-bit flag field above it, and the epoch in the high bits. A word of 64 bits has the epoch in bits 48 to 63, the flag field in bits 32 to 47, and the ticket in bits 0 to 31. A word of 32 bits has the epoch in bits 28 to 31, the flag field in bits 12 to 27, and the ticket in bits 0 to 11.
@@ -116,9 +116,10 @@ EMBED_STATIC_ASSERT(sizeof(EmbedTicketRingSlot) ==
 
 typedef struct
 {
-    EMBED_ALIGN(64u) embed_word mask; /**< 2^shift - 1. */
-    EmbedTicketRingSlot *slots;       /**< 2^shift slots. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_word mask; /**< 2^shift - 1. */
+    EmbedTicketRingSlot *slots;                          /**< 2^shift slots. */
 } EmbedTicketRing;
+EMBED_STATIC_ASSERT(sizeof(EmbedTicketRing) == EMBED_CACHE_LINE_BYTES, "a ring takes one cache line");
 ```
 
 The place of a stamp is its ticket masked to $s$ bits. Every transition of a slot is one compare-and-swap on its stamp word. The expected stamp is the input stamp with the flag bits of the transitions before. The new stamp adds the flag bit of the transition. An input stamp with any flag bit set is invalid, and the expected stamp then carries the reserved bit, which no slot word has:
@@ -228,7 +229,7 @@ No slot word ever holds the reserved bit, so a caller can tell the fault from co
 
 A set of turnstiles is `EmbedTurnstiles`. It holds `EMBED_TURNSTILE_LANES` lanes, an open count `top_open_lane` and a queue word `queue_length`. The lane count is 64 by default on a CPU host and on a CUDA device, and 4 on a microcontroller, and a build can set 1 to 64. The open count holds the number of open lanes less one. The queue word counts the workers that found every open lane busy. A set of zeros is at rest with one lane open.
 
-An **entry** by a worker at address $a$ reads the open count $n$ and starts at lane $(a \gg 6) \bmod n$. It tries a fetch-or of the busy bit on each lane in turn. The fetch-or takes the lane where the old value has busy clear. Where the old value has busy set, the fetch-or changed nothing, and the entry spills to the next lane modulo $n$.
+An **entry** by a worker at address $a$ reads the open count $n$ and starts at lane $(a \gg k) \bmod n$, where $k$ is `EMBED_CACHE_LINE_SHIFT` and $2^k$ is the line. The start is the index of the line of $a$. It tries a fetch-or of the busy bit on each lane in turn. The fetch-or takes the lane where the old value has busy clear. Where the old value has busy set, the fetch-or changed nothing, and the entry spills to the next lane modulo $n$.
 
 Where every open lane was busy, the worker adds one to the queue word and tries to grow the manifold. The growth is a compare-and-swap on lane $n$ from free or from closed to busy. Then it does a compare-and-swap of `top_open_lane` from $n - 1$ to $n$.
 
@@ -334,7 +335,7 @@ Other steps can come between any two of them. `Reach max` is the reflexive-trans
 
 The file proves an invariant `Inv max s` for every reachable state, and from it:
 
-- `start_in_range`, `start_shift`: $\forall a\, n,\; 0 < n \Rightarrow (a \gg 6) \bmod n < n$, and the C expression `(address >> 6) % n` is that start.
+- `start_in_range`, `start_shift`: $\forall k\, a\, n,\; 0 < n \Rightarrow (a \gg k) \bmod n < n$, and the C expression `(address >> EMBED_CACHE_LINE_SHIFT) % n` is that start, $\lfloor a / 2^k \rfloor \bmod n$.
 - `spill_lane`, `spill_reaches`: the next lane of the C is 0 after the top, and else the lane above. It visits $(f + j) \bmod n$ at step $j$, so a spill from any start reaches each lane below $n$ within $n$ steps.
 - `cascade_bounded`: $\forall c,\; 1 \le c \Rightarrow 1 \le \mathrm{cascade}(c) \le c$. The cascade of contractions after a leave ends within $c - 1$ steps and never closes the last lane.
 - `passes_below_open` (**Theorem 3.3**): for every reachable state $s$,
@@ -619,7 +620,18 @@ This is the whole algorithm as deployed. Workers grant, push and pop inside thei
 
 ### 3.13 The configuration of each target (`Config.lean`)
 
-`embed_compiler_directives.h` selects `EMBED_TARGET`, the class of the target, from `EMBED_VECTOR_REGISTER_BITS` and the device pass of CUDA. The device pass of CUDA is a device. Each other target with a vector register is a host, and a target with none is an embedded target. Where the build does not set them, `embed_turnstile.h` selects `EMBED_TURNSTILE_LANES` and `EMBED_TURNSTILE_UNIT_SHIFT` from the class. The two passes of a CUDA build compile one set, so the device takes the lane count of the host. A lane takes one cache line, so 64 lanes take 4 KiB, and an embedded target cannot give that to each set.
+`embed_compiler_directives.h` selects `EMBED_TARGET`, the class of the target, from `EMBED_VECTOR_REGISTER_BITS` and the device pass of CUDA. The device pass of CUDA is a device. Each other target with a vector register is a host, and a target with none is an embedded target. Where the build does not set them, `embed_turnstile.h` selects `EMBED_TURNSTILE_LANES` and `EMBED_TURNSTILE_UNIT_SHIFT` from the class. The two passes of a CUDA build compile one set, so the device takes the lane count of the host. A lane takes one cache line, so 64 lanes take 64 lines: 4 KiB at a line of 64 bytes, and 16 KiB at 256. An embedded target cannot give that to each set.
+
+`embed_compiler_directives.h` also selects `EMBED_CACHE_LINE_BYTES`, the line that each word shared between cores takes, and `EMBED_CACHE_LINE_SHIFT`, its shift. A build can set the line before the header.
+
+| family           | `EMBED_CACHE_LINE_BYTES` | `EMBED_CACHE_LINE_SHIFT` |
+| ---------------- | ------------------------ | ------------------------ |
+| s390x            | 256                      | 8                        |
+| PowerPC          | 128                      | 7                        |
+| Apple arm64      | 128                      | 7                        |
+| each other       | 64                       | 6                        |
+
+The packed words stay at their width, 64 bits at max. Each region around them grows to fill its line. `Widths.lean` states the line as `lineBytesOf` and its shift as `lineShift`. `line_shift_holds` proves that the shift gives the line on each arm of the chain, from 32 to 512 bytes, and `line_defaults` that each default is an arm. `padded_one_line` proves that a region of 1 to $L$ bytes aligned to $L$ takes exactly $L$ bytes. `regions_fill_lines` puts each region on each arm and each word width: a lane and its atomic word, the ring and its two words, and the queue word. `set_fills_lines` proves that a set of $m$ lanes takes $(m + 2) L$ bytes, with lane $i$ at $i L$, the open count at $m L$ and the queue at $(m + 1) L$.
 
 | class    | `EMBED_TURNSTILE_LANES` | `EMBED_TURNSTILE_UNIT_SHIFT` |
 | -------- | ----------------------- | ---------------------------- |
@@ -630,6 +642,7 @@ This is the whole algorithm as deployed. Workers grant, push and pop inside thei
 `Widths.lean` states the class as `target`, and the selection as `turnstileLanes` and `unitShift`. `target_classes` proves the class of each target. `turnstile_lanes_hold` proves that each arm meets the assertion of `embed_turnstile.h`, from 1 to 64, and the assertion of `embed_ticket_ring.h`, at max 128. `targets_select` proves the table. `Config.lean` puts the values of each target into each model that reads them:
 
 - `open_configured`: the open count of Section 3.2 at the lane count of the target. Each pass and each held lane is below the open count, and the open count is from 1 to the lane count.
+- `start_configured`: the start lane of Section 3.2 at the line of each family. The address shifted right by the line's shift, mod $n$, is the index of its line, mod $n$, and it is below $n$.
 - `backoff_configured`: the backoff of Section 3.5 at the unit shift of the target. The shift of the C is below the width of the word, and each limit is below `EMBED_WAIT_INFINITE` and at max $2^{30}$ ns.
 - `integrated_configured`: the integrated model of Section 3.12 at the lane count of the target. Each busy lane is below the lane count, and `lane_recorded` of the flag matrix reads the index of that lane back from the popped word.
 - `microcontroller_configured`: 4 lanes, an open count at max 4, each busy lane below 4, and a ceiling of $2^{20}$ ns on each wait.

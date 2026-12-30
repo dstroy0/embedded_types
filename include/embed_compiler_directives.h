@@ -554,6 +554,46 @@ EMBED_STATIC_ASSERT((EMBED_TARGET == EMBED_TARGET_HOST) || (EMBED_TARGET == EMBE
                     "EMBED_TARGET must be EMBED_TARGET_HOST, EMBED_TARGET_DEVICE or EMBED_TARGET_EMBEDDED");
 
 /**
+ * @brief The bytes of a line of the cache that the cores share. It is 256 on s390x, 128 on PowerPC and on Apple
+ *        arm64, and 64 on each other target. A build can set its own before this header.
+ *
+ * @note A word that one core writes and other cores read takes a line of its own. Then a write to the line of another
+ *       word does not evict it. Each struct that holds such a word aligns it to this size, so the size sets its layout.
+ * @note The words in those lines stay 64 bits wide at max. The rest of each line is padding.
+ * @note Both arms define this macro. Test it with #if.
+ */
+#if !defined(EMBED_CACHE_LINE_BYTES)
+#if defined(__s390x__) || defined(__s390__)
+#define EMBED_CACHE_LINE_BYTES 256u
+#elif defined(_ARCH_PPC) || (defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__)))
+#define EMBED_CACHE_LINE_BYTES 128u
+#else
+#define EMBED_CACHE_LINE_BYTES 64u
+#endif
+#endif
+
+/**
+ * @brief The shift of a line of the cache: 2^EMBED_CACHE_LINE_SHIFT is EMBED_CACHE_LINE_BYTES.
+ *
+ * @note An address shifted right by this count is the index of its line.
+ */
+#if EMBED_CACHE_LINE_BYTES == 512u
+#define EMBED_CACHE_LINE_SHIFT 9u
+#elif EMBED_CACHE_LINE_BYTES == 256u
+#define EMBED_CACHE_LINE_SHIFT 8u
+#elif EMBED_CACHE_LINE_BYTES == 128u
+#define EMBED_CACHE_LINE_SHIFT 7u
+#elif EMBED_CACHE_LINE_BYTES == 64u
+#define EMBED_CACHE_LINE_SHIFT 6u
+#elif EMBED_CACHE_LINE_BYTES == 32u
+#define EMBED_CACHE_LINE_SHIFT 5u
+#else
+#error "EMBED_CACHE_LINE_BYTES must be 32, 64, 128, 256 or 512"
+#endif
+EMBED_STATIC_ASSERT((1u << EMBED_CACHE_LINE_SHIFT) == EMBED_CACHE_LINE_BYTES,
+                    "EMBED_CACHE_LINE_SHIFT must be the shift of EMBED_CACHE_LINE_BYTES");
+
+/**
  * @brief The arm of the atomics, from 0 to 4.
  *
  * @note 1 is CUDA's device atomics, 2 is C11 atomics, 3 is the GCC and clang builtins, and 4 is MSVC's

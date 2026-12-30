@@ -77,13 +77,31 @@ static embed_u32 thread_id(void)
 static embed_atomic_uptr_value address_of_lane(unsigned int place)
 {
     // Explicit cast widens the place to the address, and EMBED_TURNSTILE_LANES bounds it at 64
-    return (embed_atomic_uptr_value)place << 6u;
+    return (embed_atomic_uptr_value)place << EMBED_CACHE_LINE_SHIFT;
 }
 
 /** @brief The lane word of the lane at `place`. */
 static embed_atomic_word_value lane_word(const EmbedTurnstiles *set, unsigned int place)
 {
     return EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = &set->lanes[place].word);
+}
+
+void test_each_lane_and_each_shared_word_takes_a_cache_line_of_its_own(void)
+{
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(EMBED_CACHE_LINE_BYTES, 1u << EMBED_CACHE_LINE_SHIFT, "the shift gives the line");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(EMBED_CACHE_LINE_BYTES, (embed_u32)EMBED_SIZEOF(EmbedTurnstileLane),
+                                     "a lane is one line");
+    TEST_ASSERT_TRUE_MESSAGE(EMBED_SIZEOF(embed_atomic_word) <= EMBED_CACHE_LINE_BYTES, "the lane word fits its line");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(EMBED_CACHE_LINE_BYTES, (embed_u32)EMBED_OFFSETOF(EmbedTurnstiles, lanes[1]),
+                                     "the second lane starts one line on");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(EMBED_TURNSTILE_LANES * EMBED_CACHE_LINE_BYTES,
+                                     (embed_u32)EMBED_OFFSETOF(EmbedTurnstiles, top_open_lane),
+                                     "the open count starts on the line after the lanes");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE((EMBED_TURNSTILE_LANES + 1u) * EMBED_CACHE_LINE_BYTES,
+                                     (embed_u32)EMBED_OFFSETOF(EmbedTurnstiles, queue_length),
+                                     "the queue starts on the line after the open count");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE((EMBED_TURNSTILE_LANES + 2u) * EMBED_CACHE_LINE_BYTES,
+                                     (embed_u32)EMBED_SIZEOF(EmbedTurnstiles), "the set ends at a line");
 }
 
 void test_a_sleep_on_a_word_that_moved_ends_at_once_reporting_the_move(void)

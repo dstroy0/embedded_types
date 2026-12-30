@@ -50,14 +50,14 @@ bits & field & meaning \\
 \end{longtable}
 }
 
-The C defines the fields as \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}BUSY\_\allowbreak{}BIT}, \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}CLOSED\_\allowbreak{}BIT}, \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}SLEEPER\_\allowbreak{}BIT} and \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}GENERATION\_\allowbreak{}UNIT}, with the generation shift at 3. Each lane is one \texttt{embed\_\allowbreak{}atomic\_\allowbreak{}word}, the atomic word as wide as the machine word. Its alignment is 64 bytes, so that no lane shares a cache line with another:
+The C defines the fields as \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}BUSY\_\allowbreak{}BIT}, \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}CLOSED\_\allowbreak{}BIT}, \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}SLEEPER\_\allowbreak{}BIT} and \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}GENERATION\_\allowbreak{}UNIT}, with the generation shift at 3. Each lane is one \texttt{embed\_\allowbreak{}atomic\_\allowbreak{}word}, the atomic word as wide as the machine word. Its alignment is \texttt{EMBED\_\allowbreak{}CACHE\_\allowbreak{}LINE\_\allowbreak{}BYTES}, so that no lane shares a cache line with another. The line is 256 bytes on s390x, 128 on PowerPC and on Apple arm64, and 64 on each other target. The word stays at its width, 64 bits at max, and the lane pads it out to the line:
 
 \begin{Verbatim}
 typedef struct
 {
-    EMBED_ALIGN(64u) embed_atomic_word word; /**< The lane word. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_atomic_word word; /**< The lane word. */
 } EmbedTurnstileLane;
-EMBED_STATIC_ASSERT(sizeof(EmbedTurnstileLane) == 64u, "a lane takes one cache line");
+EMBED_STATIC_ASSERT(sizeof(EmbedTurnstileLane) == EMBED_CACHE_LINE_BYTES, "a lane takes one cache line");
 \end{Verbatim}
 
 The \textbf{stamp} is the capability that the ring indexes by. It is one atomic machine word: the ticket in the low \texttt{EMBED\_\allowbreak{}TICKET\_\allowbreak{}BITS} bits, a 16-bit flag field above it, and the epoch in the high bits. A word of 64 bits has the epoch in bits 48 to 63, the flag field in bits 32 to 47, and the ticket in bits 0 to 31. A word of 32 bits has the epoch in bits 28 to 31, the flag field in bits 12 to 27, and the ticket in bits 0 to 11.
@@ -127,9 +127,10 @@ EMBED_STATIC_ASSERT(sizeof(EmbedTicketRingSlot) ==
 
 typedef struct
 {
-    EMBED_ALIGN(64u) embed_word mask; /**< 2^shift - 1. */
-    EmbedTicketRingSlot *slots;       /**< 2^shift slots. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_word mask; /**< 2^shift - 1. */
+    EmbedTicketRingSlot *slots;                          /**< 2^shift slots. */
 } EmbedTicketRing;
+EMBED_STATIC_ASSERT(sizeof(EmbedTicketRing) == EMBED_CACHE_LINE_BYTES, "a ring takes one cache line");
 \end{Verbatim}
 
 The place of a stamp is its ticket masked to \(s\) bits. Every transition of a slot is one compare-and-swap on its stamp word. The expected stamp is the input stamp with the flag bits of the transitions before. The new stamp adds the flag bit of the transition. An input stamp with any flag bit set is invalid, and the expected stamp then carries the reserved bit, which no slot word has:
@@ -239,7 +240,7 @@ No slot word ever holds the reserved bit, so a caller can tell the fault from co
 
 A set of turnstiles is \texttt{Embed\allowbreak{}Turnstiles}. It holds \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}LANES} lanes, an open count \texttt{top\_\allowbreak{}open\_\allowbreak{}lane} and a queue word \texttt{queue\_\allowbreak{}length}. The lane count is 64 by default on a CPU host and on a CUDA device, and 4 on a microcontroller, and a build can set 1 to 64. The open count holds the number of open lanes less one. The queue word counts the workers that found every open lane busy. A set of zeros is at rest with one lane open.
 
-An \textbf{entry} by a worker at address \(a\) reads the open count \(n\) and starts at lane \((a \gg 6) \bmod n\). It tries a fetch-or of the busy bit on each lane in turn. The fetch-or takes the lane where the old value has busy clear. Where the old value has busy set, the fetch-or changed nothing, and the entry spills to the next lane modulo \(n\).
+An \textbf{entry} by a worker at address \(a\) reads the open count \(n\) and starts at lane \((a \gg k) \bmod n\), where \(k\) is \texttt{EMBED\_\allowbreak{}CACHE\_\allowbreak{}LINE\_\allowbreak{}SHIFT} and \(2^k\) is the line. The start is the index of the line of \(a\). It tries a fetch-or of the busy bit on each lane in turn. The fetch-or takes the lane where the old value has busy clear. Where the old value has busy set, the fetch-or changed nothing, and the entry spills to the next lane modulo \(n\).
 
 Where every open lane was busy, the worker adds one to the queue word and tries to grow the manifold. The growth is a compare-and-swap on lane \(n\) from free or from closed to busy. Then it does a compare-and-swap of \texttt{top\_\allowbreak{}open\_\allowbreak{}lane} from \(n - 1\) to \(n\).
 
@@ -348,7 +349,7 @@ Other steps can come between any two of them. \texttt{Reach max} is the reflexiv
 The file proves an invariant \texttt{Inv max s} for every reachable state, and from it:
 
 \begin{itemize}
-\item \texttt{start\_\allowbreak{}in\_\allowbreak{}range}, \texttt{start\_\allowbreak{}shift}: \(\forall a\, n,\; 0 < n \Rightarrow (a \gg 6) \bmod n < n\), and the C expression \texttt{(address >> 6) \% n} is that start.
+\item \texttt{start\_\allowbreak{}in\_\allowbreak{}range}, \texttt{start\_\allowbreak{}shift}: \(\forall k\, a\, n,\; 0 < n \Rightarrow (a \gg k) \bmod n < n\), and the C expression \texttt{(address >> EMBED\_\allowbreak{}CACHE\_\allowbreak{}LINE\_\allowbreak{}SHIFT) \% n} is that start, \(\lfloor a / 2^k \rfloor \bmod n\).
 \item \texttt{spill\_\allowbreak{}lane}, \texttt{spill\_\allowbreak{}reaches}: the next lane of the C is 0 after the top, and else the lane above. It visits \((f + j) \bmod n\) at step \(j\), so a spill from any start reaches each lane below \(n\) within \(n\) steps.
 \item \texttt{cascade\_\allowbreak{}bounded}: \(\forall c,\; 1 \le c \Rightarrow 1 \le \mathrm{cascade}(c) \le c\). The cascade of contractions after a leave ends within \(c - 1\) steps and never closes the last lane.
 \item \texttt{passes\_\allowbreak{}below\_\allowbreak{}open} (\textbf{Theorem 3.3}): for every reachable state \(s\),
@@ -682,7 +683,26 @@ This is the whole algorithm as deployed. Workers grant, push and pop inside thei
 
 \subsection{\texorpdfstring{3.13 The configuration of each target (\texttt{Config.\allowbreak{}lean})}{3.13 The configuration of each target (Config.lean)}}
 
-\texttt{embed\_\allowbreak{}compiler\_\allowbreak{}directives.\allowbreak{}h} selects \texttt{EMBED\_\allowbreak{}TARGET}, the class of the target, from \texttt{EMBED\_\allowbreak{}VECTOR\_\allowbreak{}REGISTER\_\allowbreak{}BITS} and the device pass of CUDA. The device pass of CUDA is a device. Each other target with a vector register is a host, and a target with none is an embedded target. Where the build does not set them, \texttt{embed\_\allowbreak{}turnstile.\allowbreak{}h} selects \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}LANES} and \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}UNIT\_\allowbreak{}SHIFT} from the class. The two passes of a CUDA build compile one set, so the device takes the lane count of the host. A lane takes one cache line, so 64 lanes take 4 KiB, and an embedded target cannot give that to each set.
+\texttt{embed\_\allowbreak{}compiler\_\allowbreak{}directives.\allowbreak{}h} selects \texttt{EMBED\_\allowbreak{}TARGET}, the class of the target, from \texttt{EMBED\_\allowbreak{}VECTOR\_\allowbreak{}REGISTER\_\allowbreak{}BITS} and the device pass of CUDA. The device pass of CUDA is a device. Each other target with a vector register is a host, and a target with none is an embedded target. Where the build does not set them, \texttt{embed\_\allowbreak{}turnstile.\allowbreak{}h} selects \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}LANES} and \texttt{EMBED\_\allowbreak{}TURNSTILE\_\allowbreak{}UNIT\_\allowbreak{}SHIFT} from the class. The two passes of a CUDA build compile one set, so the device takes the lane count of the host. A lane takes one cache line, so 64 lanes take 64 lines: 4 KiB at a line of 64 bytes, and 16 KiB at 256. An embedded target cannot give that to each set.
+
+\texttt{embed\_\allowbreak{}compiler\_\allowbreak{}directives.\allowbreak{}h} also selects \texttt{EMBED\_\allowbreak{}CACHE\_\allowbreak{}LINE\_\allowbreak{}BYTES}, the line that each word shared between cores takes, and \texttt{EMBED\_\allowbreak{}CACHE\_\allowbreak{}LINE\_\allowbreak{}SHIFT}, its shift. A build can set the line before the header.
+
+{\small
+\setlength{\tabcolsep}{6pt}
+\begin{longtable}{>{\RaggedRight\arraybackslash}p{\dimexpr0.2584\linewidth-2\tabcolsep\relax}>{\RaggedRight\arraybackslash}p{\dimexpr0.3770\linewidth-2\tabcolsep\relax}>{\RaggedRight\arraybackslash}p{\dimexpr0.3646\linewidth-2\tabcolsep\relax}}
+\toprule
+family & \texttt{EMBED\_\allowbreak{}CACHE\_\allowbreak{}LINE\_\allowbreak{}BYTES} & \texttt{EMBED\_\allowbreak{}CACHE\_\allowbreak{}LINE\_\allowbreak{}SHIFT} \\
+\midrule
+\endhead
+s390x & 256 & 8 \\
+PowerPC & 128 & 7 \\
+Apple arm64 & 128 & 7 \\
+each other & 64 & 6 \\
+\bottomrule
+\end{longtable}
+}
+
+The packed words stay at their width, 64 bits at max. Each region around them grows to fill its line. \texttt{Widths.\allowbreak{}lean} states the line as \texttt{line\allowbreak{}Bytes\allowbreak{}Of} and its shift as \texttt{line\allowbreak{}Shift}. \texttt{line\_\allowbreak{}shift\_\allowbreak{}holds} proves that the shift gives the line on each arm of the chain, from 32 to 512 bytes, and \texttt{line\_\allowbreak{}defaults} that each default is an arm. \texttt{padded\_\allowbreak{}one\_\allowbreak{}line} proves that a region of 1 to \(L\) bytes aligned to \(L\) takes exactly \(L\) bytes. \texttt{regions\_\allowbreak{}fill\_\allowbreak{}lines} puts each region on each arm and each word width: a lane and its atomic word, the ring and its two words, and the queue word. \texttt{set\_\allowbreak{}fills\_\allowbreak{}lines} proves that a set of \(m\) lanes takes \((m + 2) L\) bytes, with lane \(i\) at \(i L\), the open count at \(m L\) and the queue at \((m + 1) L\).
 
 {\small
 \setlength{\tabcolsep}{6pt}
@@ -702,6 +722,7 @@ embedded & 4 & 0 \\
 
 \begin{itemize}
 \item \texttt{open\_\allowbreak{}configured}: the open count of Section 3.2 at the lane count of the target. Each pass and each held lane is below the open count, and the open count is from 1 to the lane count.
+\item \texttt{start\_\allowbreak{}configured}: the start lane of Section 3.2 at the line of each family. The address shifted right by the line's shift, mod \(n\), is the index of its line, mod \(n\), and it is below \(n\).
 \item \texttt{backoff\_\allowbreak{}configured}: the backoff of Section 3.5 at the unit shift of the target. The shift of the C is below the width of the word, and each limit is below \texttt{EMBED\_\allowbreak{}WAIT\_\allowbreak{}INFINITE} and at max \(2^{30}\) ns.
 \item \texttt{integrated\_\allowbreak{}configured}: the integrated model of Section 3.12 at the lane count of the target. Each busy lane is below the lane count, and \texttt{lane\_\allowbreak{}recorded} of the flag matrix reads the index of that lane back from the popped word.
 \item \texttt{microcontroller\_\allowbreak{}configured}: 4 lanes, an open count at max 4, each busy lane below 4, and a ceiling of \(2^{20}\) ns on each wait.

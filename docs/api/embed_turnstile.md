@@ -31,12 +31,14 @@ A set of turnstiles is a manifold of lanes. Each lane is one word on a cache lin
 ```c
 typedef struct
 {
-    EMBED_ALIGN(64u) embed_atomic_word word; /**< The lane word. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_atomic_word word; /**< The lane word. */
 } EmbedTurnstileLane;
-EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTurnstileLane) == 64u, "a lane takes one cache line");
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTurnstileLane) == EMBED_CACHE_LINE_BYTES, "a lane takes one cache line");
 ```
 
 One lane: its word on a cache line of its own, so that no pass shares the line of another.
+
+> **Note:** The word stays at its width, 64 bits at max. The lane pads it out to [`EMBED_CACHE_LINE_BYTES`](embed_compiler_directives.md#EMBED_CACHE_LINE_BYTES).
 
 - `word`: The lane word.
 
@@ -45,9 +47,10 @@ One lane: its word on a cache line of its own, so that no pass shares the line o
 ```c
 typedef struct
 {
-    EmbedTurnstileLane lanes[EMBED_TURNSTILE_LANES];  /**< The lanes, those below the open count open. */
-    EMBED_ALIGN(64u) embed_atomic_word top_open_lane; /**< The place of the top open lane. */
-    EMBED_ALIGN(64u) embed_atomic_u32 queue_length;   /**< The workers that found every open lane busy. */
+    EmbedTurnstileLane lanes[EMBED_TURNSTILE_LANES]; /**< The lanes, those below the open count open. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_atomic_word top_open_lane; /**< The place of the top open lane. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_atomic_u32
+        queue_length; /**< The workers that found every open lane busy. */
 } EmbedTurnstiles;
 ```
 
@@ -303,7 +306,7 @@ EMBED_STATIC_ASSERT((EMBED_TURNSTILE_LANES >= 1u) && (EMBED_TURNSTILE_LANES <= 6
 
 The lanes of a set: 64 on a host and on a device, and 4 on an embedded target. A build can set its own count before this header, from 1 to 64.
 
-> **Note:** [`EMBED_TARGET`](embed_compiler_directives.md#EMBED_TARGET) selects the default. A lane takes one cache line, so 64 lanes take 4 KiB, and an embedded target cannot give that to each set.
+> **Note:** [`EMBED_TARGET`](embed_compiler_directives.md#EMBED_TARGET) selects the default. A lane takes one cache line, so 64 lanes take 64 lines: 4 KiB at a line of 64 bytes. An embedded target cannot give that to each set.
 
 > **Note:** The two passes of a CUDA build compile one set, so the device takes the count of the host.
 

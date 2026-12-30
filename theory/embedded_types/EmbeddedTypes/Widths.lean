@@ -25,6 +25,12 @@ and `decide` checks each theorem on every arm of the chain.
   `EMBED_TURNSTILE_UNIT_SHIFT`. An embedded target gets 4 lanes and the shift 0, a host 64 and 10, and a device 64
   and 0. Every arm meets the assertions of the turnstile and the ticket ring.
 
+- `line_shift_holds`, `line_defaults`, `padded_one_line`, `regions_fill_lines` and `set_fills_lines`.
+  `EMBED_CACHE_LINE_BYTES` is 256 on s390x, 128 on PowerPC and on Apple arm64, and 64 elsewhere, and
+  `EMBED_CACHE_LINE_SHIFT` gives it back. The packed words stay at their width, 64 bits at max. Each region around
+  them grows to fill one line: a lane of the turnstile, the open count, the queue and the ring. A set of turnstiles
+  takes `lanes + 2` whole lines.
+
 - `stored_round_trip`, `stored_set_is_split`, `stored_set_get` and `stored_upper_kept`. On an embedded target,
   `embed_stored_u64` holds a count as its lower word and its upper word. A read after a set gives the count back.
   The set writes the upper word only where it changes.
@@ -164,6 +170,70 @@ theorem targets_select :
       (∀ v ∈ [512, 256, 128], turnstileLanes false v = 64 ∧ unitShift false v = 10) ∧
       (∀ v ∈ vectorArms, turnstileLanes true v = 64 ∧ unitShift true v = 0) := by
   decide
+
+/-- The families of target that `EMBED_CACHE_LINE_BYTES` tells apart. -/
+inductive Arch where
+  | s390x
+  | powerpc
+  | appleArm64
+  | other
+  deriving DecidableEq, Repr
+
+/-- `EMBED_CACHE_LINE_BYTES` where the build does not set it: 256 on s390x, 128 on PowerPC and on Apple arm64, and 64
+on each other target. -/
+def lineBytesOf : Arch → Nat
+  | .s390x => 256
+  | .powerpc => 128
+  | .appleArm64 => 128
+  | .other => 64
+
+/-- The values of `EMBED_CACHE_LINE_BYTES` that the chain of `EMBED_CACHE_LINE_SHIFT` takes. -/
+def lineArms : List Nat := [512, 256, 128, 64, 32]
+
+/-- `EMBED_CACHE_LINE_SHIFT` from `EMBED_CACHE_LINE_BYTES`, or none where the chain ends at `#error`. -/
+def lineShift (bytes : Nat) : Option Nat :=
+  if bytes = 512 then some 9
+  else if bytes = 256 then some 8
+  else if bytes = 128 then some 7
+  else if bytes = 64 then some 6
+  else if bytes = 32 then some 5
+  else none
+
+/-- On every arm the shift gives the line, the assertion `(1u << EMBED_CACHE_LINE_SHIFT) == EMBED_CACHE_LINE_BYTES`. -/
+theorem line_shift_holds : ∀ b ∈ lineArms, (lineShift b).map (2 ^ ·) = some b := by decide
+
+/-- The default of each family is an arm of the chain, so no default stops the build. -/
+theorem line_defaults : ∀ a ∈ [Arch.s390x, .powerpc, .appleArm64, .other], lineBytesOf a ∈ lineArms := by decide
+
+/-- The bytes of a struct whose members take `used` bytes and that the compiler aligns to `line`: `used` rounded up
+to a whole line. -/
+def padded (used line : Nat) : Nat := (used + line - 1) / line * line
+
+/-- A region of 1 to `line` bytes grows to fill exactly one line. -/
+theorem padded_one_line (used line : Nat) (hu : 0 < used) (hl : used ≤ line) : padded used line = line := by
+  unfold padded
+  have hq : (used + line - 1) / line = 1 := by
+    apply Nat.div_eq_of_lt_le <;> omega
+  rw [hq, Nat.one_mul]
+
+/-- The packed words stay at their width, 64 bits at max. On every arm of the line and every word width, a lane of
+the turnstile holds its `embed_atomic_word` and grows to one line: `sizeof(EmbedTurnstileLane)` is the line. The ring
+holds its mask word and its slot pointer, two words, and grows to one line too. -/
+theorem regions_fill_lines : ∀ b ∈ lineArms, ∀ w ∈ [64, 32, 16],
+    atomicBits w ≤ 64 ∧ padded (atomicBits w / 8) b = b ∧ padded (2 * (w / 8)) b = b ∧
+      padded 4 b = b := by
+  decide
+
+/-- `EmbedTurnstiles`: its lanes, then the open count and the queue, each on a line of its own. Lane i starts at
+i lines, the open count at `lanes` lines and the queue at `lanes + 1` lines. The set takes `lanes + 2` lines. -/
+def setLines (lanes : Nat) : Nat := lanes + 2
+
+/-- On every arm of the line, every word width and every lane count from 1 to 64, the set's regions add up to
+`lanes + 2` whole lines, and no two of them share a line. -/
+theorem set_fills_lines (lanes w b : Nat) (hb : b ∈ lineArms) (hw : w ∈ [64, 32, 16]) :
+    lanes * padded (atomicBits w / 8) b + padded (atomicBits w / 8) b + padded 4 b = setLines lanes * b := by
+  obtain ⟨_, h1, _, h3⟩ := regions_fill_lines b hb w hw
+  rw [h1, h3, setLines, Nat.add_mul, Nat.add_assoc, ← Nat.two_mul]
 
 /-- `embed_stored_u64` on an embedded target: the lower word and the upper word of the count. -/
 def storedSplit (count : BitVec 64) : BitVec 32 × BitVec 32 := (count.setWidth 32, (count >>> 32).setWidth 32)

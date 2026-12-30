@@ -4,7 +4,8 @@
 The open count is n, the count of open lanes. The C holds n - 1, the place of the top open lane, in
 `top_open_lane`. Arrivals only read it. A growth and a contraction write it, each with one compare-and-swap.
 
-- An arrival starts at lane `(address >> 6) mod n`. On a lane with the busy bit, it spills to the next lane mod n.
+- An arrival starts at lane `(address >> shift) mod n`, where `shift` is `EMBED_CACHE_LINE_SHIFT`, so the start is
+  the index of the cache line of the address. On a lane with the busy bit, it spills to the next lane mod n.
 
 - A contraction claims the top lane, n - 1, as an entry does. Where it holds the lane, it swaps the open count from
   n to n - 1. Where the swap lands, the lane is sealing until a fetch-add closes it. Where the swap fails, a
@@ -29,7 +30,8 @@ covers every value that it can read.
 
 The theorems:
 
-- `start_in_range` and `start_shift`. The start lane is below n, and the `(address >> 6) % n` of the C is it.
+- `start_in_range` and `start_shift`. At each shift, the start lane is below n, and the
+  `(address >> EMBED_CACHE_LINE_SHIFT) % n` of the C is it.
 
 - `spill_covers`, `next_mod`, `spill_lane` and `spill_reaches`. The next lane of the C is 0 after the top and else
   the lane above. It visits `(first + j) % n` at step j, so a spill reaches each lane below n within n steps.
@@ -53,10 +55,10 @@ namespace EmbeddedTypes.Manifold.Open
 
 /-! ## Placement -/
 
-/-- The start lane of an address: the cache line's index mod n. -/
-def start (address n : Nat) : Nat := (address / 64) % n
+/-- The start lane of an address: the index of its cache line of 2^shift bytes, mod n. -/
+def start (shift address n : Nat) : Nat := (address / 2 ^ shift) % n
 
-theorem start_in_range (address n : Nat) (h : 0 < n) : start address n < n :=
+theorem start_in_range (shift address n : Nat) (h : 0 < n) : start shift address n < n :=
   Nat.mod_lt _ h
 
 /-- The spill from a start reaches each lane below n, at a step below n. -/
@@ -68,8 +70,8 @@ theorem spill_covers (first n lane : Nat) (h : 0 < n) (hl : lane < n) :
   have : first % n + (lane + n - first % n) = lane + n := by omega
   rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt hl]
 
-/-- The C's start: the address shifted right by 6, mod n, is `start`. -/
-theorem start_shift (address n : Nat) : (address >>> 6) % n = start address n := by
+/-- The C's start: the address shifted right by the line's shift, mod n, is `start`. -/
+theorem start_shift (shift address n : Nat) : (address >>> shift) % n = start shift address n := by
   simp [start, Nat.shiftRight_eq_div_pow]
 
 /-- The C's next lane of a spill: lane 0 after the top lane, else the lane above. -/
@@ -91,9 +93,9 @@ theorem spill_lane (first n j : Nat) (h : first < n) : Nat.repeat (fun a => next
     rw [next_mod _ _ (Nat.mod_lt _ (by omega)), Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_assoc]
 
 /-- So the C's spill from the start reaches each lane below n within n steps. -/
-theorem spill_reaches (address n lane : Nat) (h : 0 < n) (hl : lane < n) :
-    ∃ j, j < n ∧ Nat.repeat (fun a => next a n) j ((address >>> 6) % n) = lane := by
-  obtain ⟨j, hj, he⟩ := spill_covers ((address >>> 6) % n) n lane h hl
+theorem spill_reaches (shift address n lane : Nat) (h : 0 < n) (hl : lane < n) :
+    ∃ j, j < n ∧ Nat.repeat (fun a => next a n) j ((address >>> shift) % n) = lane := by
+  obtain ⟨j, hj, he⟩ := spill_covers ((address >>> shift) % n) n lane h hl
   exact ⟨j, hj, by rw [spill_lane _ _ _ (Nat.mod_lt _ h)]; exact he⟩
 
 /-! ## The spill

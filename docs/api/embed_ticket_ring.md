@@ -52,12 +52,15 @@ One slot: the stamp word, the state of the slot, and the job pointer.
 ```c
 typedef struct
 {
-    EMBED_ALIGN(64u) embed_word mask; /**< 2^shift - 1. */
-    EmbedTicketRingSlot *slots;       /**< 2^shift slots. */
+    EMBED_ALIGN(EMBED_CACHE_LINE_BYTES) embed_word mask; /**< 2^shift - 1. */
+    EmbedTicketRingSlot *slots;                          /**< 2^shift slots. */
 } EmbedTicketRing;
+EMBED_STATIC_ASSERT(EMBED_SIZEOF(EmbedTicketRing) == EMBED_CACHE_LINE_BYTES, "a ring takes one cache line");
 ```
 
 A ring: its index mask, `2^shift` - 1, on a cache line of its own, and its slot array.
+
+> **Note:** The ring pads its two words out to [`EMBED_CACHE_LINE_BYTES`](embed_compiler_directives.md#EMBED_CACHE_LINE_BYTES).
 
 - `mask`: `2^shift` - 1.
 - `slots`: `2^shift` slots.

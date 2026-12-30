@@ -18,6 +18,9 @@ The theorems:
 - `open_configured`. The open count of `Manifold/Open.lean` with the lane count of the target. Each pass and each held
   lane is below the open count, no closed lane is, and the open count is from 1 to the lane count.
 
+- `start_configured`. The start lane of `Manifold/Open.lean` with the cache line of each family of target: the
+  `(address >> EMBED_CACHE_LINE_SHIFT) % n` of the C is the index of the address's line, mod n, and below n.
+
 - `backoff_configured`. The backoff of `Manifold/Backoff.lean` with the unit shift of the target. The shift of the C
   is below the width of the word, and each limit is below `EMBED_WAIT_INFINITE` and at max 2^30 ns.
 
@@ -50,6 +53,14 @@ theorem open_configured (cuda : Bool) (v : Nat) {s : Manifold.Open.State}
     (∀ l, s.lane l = .pass → l < s.count) ∧ (∀ l, s.lane l = .held → l < s.count) ∧
       (∀ l, s.lane l = .closed → s.count ≤ l) ∧ 1 ≤ s.count ∧ s.count ≤ turnstileLanes cuda v :=
   Manifold.Open.passes_below_open _ (lanes_pos cuda v) r
+
+/-- The start lane of the C on each family of target. The shift of the line exists, the address shifted right by it,
+mod n, is the index of the address's line of `lineBytesOf a` bytes, mod n, and that lane is below n. -/
+theorem start_configured (a : Arch) (address n : Nat) (hn : 0 < n) :
+    ∃ s, lineShift (lineBytesOf a) = some s ∧
+      (address >>> s) % n = (address / lineBytesOf a) % n ∧ (address >>> s) % n < n := by
+  cases a <;> refine ⟨_, rfl, ?_, Nat.mod_lt _ hn⟩ <;>
+    simp [Manifold.Open.start_shift, Manifold.Open.start, lineBytesOf]
 
 /-- The backoff with the unit shift of the target. -/
 theorem backoff_configured (cuda : Bool) (v w k : Nat) (hw : w ∈ Manifold.Backoff.words)
