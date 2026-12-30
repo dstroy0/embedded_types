@@ -1,5 +1,11 @@
 # embedded_types
 
+[![test](https://github.com/dstroy0/embedded_types/actions/workflows/test.yml/badge.svg)](https://github.com/dstroy0/embedded_types/actions/workflows/test.yml)
+[![proofs](https://github.com/dstroy0/embedded_types/actions/workflows/proofs.yml/badge.svg)](https://github.com/dstroy0/embedded_types/actions/workflows/proofs.yml)
+[![docs](https://github.com/dstroy0/embedded_types/actions/workflows/docs.yml/badge.svg)](https://github.com/dstroy0/embedded_types/actions/workflows/docs.yml)
+[![SonarQube](https://github.com/dstroy0/embedded_types/actions/workflows/SonarCloud.yml/badge.svg)](https://github.com/dstroy0/embedded_types/actions/workflows/SonarCloud.yml)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=dstroy0_embedded_types&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dstroy0_embedded_types)
+
 Eight C11 headers for an embedded build. They hold a fully atomic thread scheduler, atomic types,
 compiler directives and platform directives. Under those are the fixed-width integers, the machine
 word, the index and the lane that each one builds on. Each library in a build takes these names from
