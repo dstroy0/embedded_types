@@ -371,6 +371,8 @@ A sleep with no end, for [`embed_word_wait`](#embed_word_wait): each bit of the 
 #define EMBED_TURNSTILE_SPIN_PAUSE() __builtin_ia32_pause()
 #elif EMBED_HAS_BUILTIN(__builtin_arm_yield)
 #define EMBED_TURNSTILE_SPIN_PAUSE() __builtin_arm_yield()
+#elif defined(_ARCH_PPC) && defined(__GNUC__)
+#define EMBED_TURNSTILE_SPIN_PAUSE() __asm__ __volatile__("or 27,27,27" ::: "memory")
 #else
 #define EMBED_TURNSTILE_SPIN_PAUSE() EMBED_ATOMIC_ORDERED()
 #endif

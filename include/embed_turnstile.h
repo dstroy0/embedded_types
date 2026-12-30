@@ -212,6 +212,10 @@ EMBED_HOST_DEVICE embed_u32 embed_thread_place(void);
 #define EMBED_TURNSTILE_SPIN_PAUSE() __builtin_ia32_pause()
 #elif EMBED_HAS_BUILTIN(__builtin_arm_yield)
 #define EMBED_TURNSTILE_SPIN_PAUSE() __builtin_arm_yield()
+#elif defined(_ARCH_PPC) && defined(__GNUC__)
+// PowerPC has no builtin for its pause. "or 27,27,27" is its yield hint, and a processor without the hint runs it as a
+// no-op. The memory clobber keeps the compiler barrier of the other arms.
+#define EMBED_TURNSTILE_SPIN_PAUSE() __asm__ __volatile__("or 27,27,27" ::: "memory")
 #else
 #define EMBED_TURNSTILE_SPIN_PAUSE() EMBED_ATOMIC_ORDERED()
 #endif
