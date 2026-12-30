@@ -504,7 +504,8 @@
 
 /**
  * @brief The width in bits of the widest vector register that the target compiles for. It is 512
- *        under AVX-512, 256 under AVX2, 128 under SSE2 or NEON, and 0 where the target has none.
+ *        under AVX-512, 256 under AVX2, and 128 under SSE2, NEON, AltiVec, VSX or the vector facility
+ *        of s390x. It is 0 where the target has none.
  *
  * @note The compiler defines a macro for each instruction set that it emits, and this value comes
  *       from those macros. The build supplies no width of its own here. A flag that turns on an
@@ -517,7 +518,7 @@
 #elif defined(__AVX2__)
 #define EMBED_VECTOR_REGISTER_BITS 256
 #elif defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && (_M_IX86_FP >= 2)) || defined(__ARM_NEON) ||     \
-    defined(__aarch64__) || defined(_M_ARM64)
+    defined(__aarch64__) || defined(_M_ARM64) || defined(__ALTIVEC__) || defined(__VSX__) || defined(__VX__)
 #define EMBED_VECTOR_REGISTER_BITS 128
 #else
 #define EMBED_VECTOR_REGISTER_BITS 0

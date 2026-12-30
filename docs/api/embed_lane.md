@@ -6,7 +6,7 @@ Source: [`include/embed_lane.h`](https://github.com/dstroy0/embedded_types/blob/
 
 The lane beside the machine word: the widest unit that the target moves and computes in one operation. Also the operations that each bulk pass over memory runs in.
 
-> **Note:** The word, [`embed_word`](embed_types.md#embed_word), is the register, and each count, mask and carry runs in it. The lane is the widest vector register of the target, [`EMBED_LANE_BITS`](#EMBED_LANE_BITS) wide. This header derives its width, as `embed_types`.h derives the width of the word. It is 512 bits under AVX-512, and 256 under AVX2 and on a CUDA device. It is 128 under SSE2 or NEON, and the width of the word where the target has no vector unit.
+> **Note:** The word, [`embed_word`](embed_types.md#embed_word), is the register, and each count, mask and carry runs in it. The lane is the widest vector register of the target, [`EMBED_LANE_BITS`](#EMBED_LANE_BITS) wide. This header derives its width, as `embed_types`.h derives the width of the word. It is 512 bits under AVX-512, and 256 under AVX2 and on a CUDA device. It is 128 under SSE2, NEON, AltiVec, VSX or the vector facility of s390x. It is the width of the word where the target has no vector unit.
 
 > **Note:** A bulk operation steps one lane at a time on each target: a copy, a fill, a compare, a blend of pixels. At compile time, the lane takes the width that the target has.
 
