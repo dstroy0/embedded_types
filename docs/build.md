@@ -32,6 +32,7 @@ python test/harness.py test --tree build-asan   # the same, under the address an
 python test/harness.py coverage --gaps          # the coverage of include/, and each line and branch that no suite reached
 python test/harness.py suites --strict          # each case registered, none behind a conditional
 python test/harness.py prove                    # each CBMC harness, each thread client under each memory model, the C against Lean, the PTX litmus tests and the mutants
+python test/harness.py verify                   # each toolchain's build of each suite, compared
 python test/harness.py ste                      # each document held to ASD-STE100
 ```
 

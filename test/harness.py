@@ -14,7 +14,8 @@
   harness.py runners gen <dir>... --unity <rb>   write <dir>/unity_runner.c
   harness.py ste [--show [DOC ...]] [--lower]  every technical document checked against ASD-STE100 with the ratchet
   harness.py prove [--name N] [--arm A] [--model M]   each proof harness and thread client under test/prove, the match of the C with Lean, the PTX litmus tests, and the mutants
-  harness.py site [--serve]                   the site built into build/site, as the docs workflow builds it
+  harness.py verify [--header H] [--tag T]    every toolchain's build of a suite: behavior, IR, lowering, disasm
+  harness.py site [--serve]                 the site built into build/site, as the docs workflow builds it
 
 There are five build trees. Each carries its own flags here, and a run of one takes no remembered
 shell invocation:
@@ -291,24 +292,31 @@ def msvc_environment_script():
     return sorted(found)[-1] if found else None
 
 
+def msvc_environment():
+    """The process's environment with MSVC's set on top, or None where this host has no MSVC to set."""
+    script = msvc_environment_script()
+    if script is None:
+        return None
+    told = subprocess.run(["cmd", "/c", "call", script, "x64", ">nul", "&&", "set"], capture_output=True, text=True)
+    if told.returncode != 0:
+        return None
+    env = dict(os.environ)
+    for line in told.stdout.splitlines():
+        name, sep, value = line.partition("=")
+        if sep:
+            env[name] = value
+    return env
+
+
 def toolchain_environment():
     """The environment cmake runs in: the process's own, with MSVC's set on top where nvcc is present on Windows.
 
     The device suites alone need nvcc's host toolchain in the environment. A
     host without nvcc, or without MSVC, runs cmake as it is, and the build leaves the device suites out.
     """
-    env = dict(os.environ)
-    script = msvc_environment_script()
-    if script is None or shutil.which("nvcc") is None:
-        return env
-    told = subprocess.run(["cmd", "/c", "call", script, "x64", ">nul", "&&", "set"], capture_output=True, text=True)
-    if told.returncode != 0:
-        return env
-    for line in told.stdout.splitlines():
-        name, sep, value = line.partition("=")
-        if sep:
-            env[name] = value
-    return env
+    if shutil.which("nvcc") is None:
+        return dict(os.environ)
+    return msvc_environment() or dict(os.environ)
 
 
 def run(cmd, quiet=True):
@@ -637,6 +645,41 @@ def cmd_prove(parsed):
     return prove.prove(ROOT, run_root, parsed.name, parsed.model, parsed.arm)
 
 
+def unity_source():
+    """The src/ of the Unity that a configured tree fetched, or None where no tree holds one."""
+    for tree in TREES:
+        folder = os.path.join(tree_path(tree), "_deps", "unity-src", "src")
+        if os.path.isfile(os.path.join(folder, "unity.c")):
+            return folder
+    return None
+
+
+def cmd_verify(parsed):
+    """Build each suite chosen with every toolchain here, and compare their behavior, IR, lowering and disassembly.
+
+    test/verify/verify.py does the work, and its docstring states what each part compares. The suites build against
+    the Unity that a configured tree fetched. Where no tree holds one, the command configures build to fetch it. The
+    run's output goes under the build root as verify-<stamp>.
+    """
+    sys.path.insert(0, os.path.join(ROOT, "test", "verify"))
+    import verify  # noqa: PLC0415  the module is only importable once its folder is on the path
+    import time  # noqa: PLC0415
+
+    objdump = shutil.which("llvm-objdump")
+    if objdump is None:
+        print("verify: llvm-objdump not found on PATH - install LLVM")
+        return 1
+    if unity_source() is None and configure("build") != 0:
+        return 1
+    unity = unity_source()
+    if unity is None:
+        print("verify: no tree under %s holds Unity's sources" % BUILD_ROOT)
+        return 1
+    run_root = os.path.join(BUILD_ROOT, "build", "verify-" + time.strftime("%Y%m%d-%H%M%S"))
+    return verify.verify(ROOT, run_root, unity, parsed.header, parsed.tag, not parsed.no_ghidra, objdump,
+                         msvc_environment())
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -687,6 +730,12 @@ def main():
     parser.add_argument("--arm", action="append", help="cbmc, genmc, match, litmus or mutate, any number of times")
     parser.add_argument("--model", action="append", help="a memory model by name, without its dashes, any number of times")
     parser.set_defaults(fn=cmd_prove)
+
+    parser = sub.add_parser("verify", help="each suite built by every toolchain here: behavior, IR, lowering, disassembly")
+    parser.add_argument("--header", action="append", help="a header whose suite to verify, any number of times")
+    parser.add_argument("--tag", action="append", help="a tag of headers to verify: base, lane, sync")
+    parser.add_argument("--no-ghidra", action="store_true", help="leave out Ghidra's decompile")
+    parser.set_defaults(fn=cmd_verify)
 
     parser = sub.add_parser("site", help="the site built into build/site, as the docs workflow builds it")
     parser.add_argument("--serve", action="store_true", help="serve the site and build it again at each edit")
