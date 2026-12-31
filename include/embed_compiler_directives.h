@@ -717,26 +717,55 @@ EMBED_STATIC_ASSERT((1u << EMBED_CACHE_LINE_SHIFT) == EMBED_CACHE_LINE_BYTES,
 #endif
 
 /**
- * @brief Expands to `__attribute__((weak))` where `EMBED_HAS_ATTRIBUTE(weak)` is not zero, with EMBED_WEAK_LINKAGE
- *        ahead of it on each arm.
+ * @brief Marks a function as a weak default. Expands to `__attribute__((weak, noipa))` where the compiler has both
+ *        attributes, to `__attribute__((weak, noinline))` where it has no noipa, and to `__attribute__((weak))` where
+ *        it has neither. EMBED_WEAK_LINKAGE comes ahead of it on each arm.
  *
  * @note The linker takes a strong definition of a name before a weak one. With no strong definition,
  *       the weak one links. So a default can ship here, and a port can replace it with no edit to
  *       this file.
+ * @note GCC with -flto puts the body of a weak default into its callers in the same unit. It does this where the
+ *       strong definition is in an object without -flto, such as an object of nvcc. The program then calls the
+ *       default. The noipa attribute stops this, and also stops a copy of the return value into a caller. The
+ *       noinline attribute stops the inline copy alone. Without -flto, GCC and Clang put no weak function in line,
+ *       because the link can replace it.
  * @note EMBED_WEAK_LINKAGE gives the default C linkage in C++, the language nvcc compiles. In C it expands to nothing.
  * @note Expands to EMBED_WEAK_LINKAGE alone in the device pass of nvcc. Device code has no weak symbol, and the
  *       device linker reads each member of a library. EMBED_WEAK_NAME gives the default a name of its own there, and
  *       a program that reaches the name from a kernel defines it for the device.
+ * @warning A weak object takes EMBED_WEAK_OBJECT. GCC and Clang warn where noipa or noinline marks an object.
  * @warning Expands to EMBED_WEAK_LINKAGE alone where `EMBED_HAS_ATTRIBUTE(weak)` is 0. The default then has ordinary
  *          external linkage. A replacement becomes a duplicate symbol, and the link fails.
  */
 #if defined(__CUDA_ARCH__)
 #define EMBED_WEAK EMBED_WEAK_LINKAGE
+#elif EMBED_HAS_ATTRIBUTE(weak) && EMBED_HAS_ATTRIBUTE(noipa)
+#define EMBED_WEAK EMBED_WEAK_LINKAGE __attribute__((weak, noipa))
+#elif EMBED_HAS_ATTRIBUTE(weak) && EMBED_HAS_ATTRIBUTE(noinline)
+#define EMBED_WEAK EMBED_WEAK_LINKAGE __attribute__((weak, noinline))
 #elif EMBED_HAS_ATTRIBUTE(weak)
 #define EMBED_WEAK EMBED_WEAK_LINKAGE __attribute__((weak))
 #else
-
 #define EMBED_WEAK EMBED_WEAK_LINKAGE
+#endif
+
+/**
+ * @brief Marks an object as a weak default. Expands to `__attribute__((weak))` where `EMBED_HAS_ATTRIBUTE(weak)` is
+ *        not zero, with EMBED_WEAK_LINKAGE ahead of it on each arm.
+ *
+ * @note The linker takes a strong definition of a name before a weak one, as for EMBED_WEAK. A read of the object goes
+ *       to memory, and so GCC with -flto reads the definition that the link takes.
+ * @note Expands to EMBED_WEAK_LINKAGE alone in the device pass of nvcc, as EMBED_WEAK does.
+ * @warning GCC folds a weak const default into each read after it in its unit, at -O2. A const object with a default
+ *          of zero takes EMBED_WEAK_ZERO.
+ * @warning Expands to EMBED_WEAK_LINKAGE alone where `EMBED_HAS_ATTRIBUTE(weak)` is 0, as EMBED_WEAK does.
+ */
+#if defined(__CUDA_ARCH__)
+#define EMBED_WEAK_OBJECT EMBED_WEAK_LINKAGE
+#elif EMBED_HAS_ATTRIBUTE(weak)
+#define EMBED_WEAK_OBJECT EMBED_WEAK_LINKAGE __attribute__((weak))
+#else
+#define EMBED_WEAK_OBJECT EMBED_WEAK_LINKAGE
 #endif
 
 /**
@@ -799,7 +828,7 @@ EMBED_STATIC_ASSERT((1u << EMBED_CACHE_LINE_SHIFT) == EMBED_CACHE_LINE_BYTES,
  *       The linker gives the common symbol zero, and a definition in another unit replaces it.
  *       C++ has no common symbol, so a unit of C++ that reads the object takes its default from a
  *       unit of C.
- * @note On other compilers the object is a weak default, as EMBED_WEAK_DEFAULT and EMBED_WEAK give.
+ * @note On other compilers the object is a weak default, as EMBED_WEAK_DEFAULT and EMBED_WEAK_OBJECT give.
  * @note On other compilers a declaration of name_ comes before the default. Under MSVC and in the device pass of
  *       nvcc, the default has the name of EMBED_WEAK_NAME. The declaration then lets the unit read name_.
  * @warning A common symbol has no initializer. The default can only be zero.
@@ -810,7 +839,7 @@ EMBED_STATIC_ASSERT((1u << EMBED_CACHE_LINE_SHIFT) == EMBED_CACHE_LINE_BYTES,
 #define EMBED_WEAK_ZERO(type_, name_)                                                                                  \
     EMBED_WEAK_DEFAULT(name_)                                                                                          \
     EMBED_EXTERN_LINKAGE type_ name_;                                                                                  \
-    EMBED_WEAK type_ EMBED_WEAK_NAME(name_) = 0;
+    EMBED_WEAK_OBJECT type_ EMBED_WEAK_NAME(name_) = 0;
 #endif
 
 /**

@@ -478,6 +478,24 @@ void test_a_weak_zero_reads_the_definition_that_replaces_it(void)
 }
 
 /**
+ * @brief Calls weak_call_replaced in weak_call_read.c, the unit of its default.
+ *
+ * @return The value that the call there reaches.
+ */
+uint32_t weak_call_replaced_read(void);
+
+/**
+ * @brief Checks that a call in the unit of a weak default reaches the strong definition of another unit.
+ *
+ * @note weak_call_read.c compiles with -flto, and weak_call_strong.c without it. There GCC puts the body of a weak
+ *       default with no noipa or noinline into the caller, and the call reads 3.
+ */
+void test_a_weak_default_call_reaches_the_definition_that_replaces_it(void)
+{
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(11u, weak_call_replaced_read(), "the call reached the replacing definition");
+}
+
+/**
  * @brief Checks that the linkage guards leave a C declaration reachable.
  *
  * @note The call below reaches this definition through the declaration between the guards. A

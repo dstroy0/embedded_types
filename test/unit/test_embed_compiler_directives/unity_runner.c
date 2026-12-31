@@ -20,6 +20,7 @@ extern void test_a_raw_word_reads_from_an_odd_address(void);
 extern void test_the_diagnostic_bracket_bounds_a_suppression(void);
 extern void test_the_weak_default_links_as_itself(void);
 extern void test_a_weak_zero_reads_the_definition_that_replaces_it(void);
+extern void test_a_weak_default_call_reaches_the_definition_that_replaces_it(void);
 extern void test_the_declaration_guards_leave_a_c_declaration_intact(void);
 extern void test_an_unreferenced_marked_definition_compiles_quietly(void);
 extern void test_the_offset_macro_counts_the_bytes_in_front_of_a_member(void);
@@ -96,9 +97,10 @@ int main(void)
   run_test(test_the_diagnostic_bracket_bounds_a_suppression, "test_the_diagnostic_bracket_bounds_a_suppression", 419);
   run_test(test_the_weak_default_links_as_itself, "test_the_weak_default_links_as_itself", 443);
   run_test(test_a_weak_zero_reads_the_definition_that_replaces_it, "test_a_weak_zero_reads_the_definition_that_replaces_it", 474);
-  run_test(test_the_declaration_guards_leave_a_c_declaration_intact, "test_the_declaration_guards_leave_a_c_declaration_intact", 486);
-  run_test(test_an_unreferenced_marked_definition_compiles_quietly, "test_an_unreferenced_marked_definition_compiles_quietly", 498);
-  run_test(test_the_offset_macro_counts_the_bytes_in_front_of_a_member, "test_the_offset_macro_counts_the_bytes_in_front_of_a_member", 516);
+  run_test(test_a_weak_default_call_reaches_the_definition_that_replaces_it, "test_a_weak_default_call_reaches_the_definition_that_replaces_it", 493);
+  run_test(test_the_declaration_guards_leave_a_c_declaration_intact, "test_the_declaration_guards_leave_a_c_declaration_intact", 504);
+  run_test(test_an_unreferenced_marked_definition_compiles_quietly, "test_an_unreferenced_marked_definition_compiles_quietly", 516);
+  run_test(test_the_offset_macro_counts_the_bytes_in_front_of_a_member, "test_the_offset_macro_counts_the_bytes_in_front_of_a_member", 534);
 
   return UNITY_END();
 }

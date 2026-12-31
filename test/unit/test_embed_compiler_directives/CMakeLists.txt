@@ -8,3 +8,11 @@ target_sources(test_embed_compiler_directives PRIVATE "${CMAKE_CURRENT_SOURCE_DI
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/weak_zero_read.c" PROPERTIES COMPILE_OPTIONS "-O2")
 endif()
+# A weak default function and its caller in one unit, and the strong definition in a unit without -flto, as the host
+# pass of nvcc gives it. With -flto on the suite, GCC can put the body of the default into the caller
+target_sources(test_embed_compiler_directives PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/weak_call_read.c"
+                                                      "${CMAKE_CURRENT_SOURCE_DIR}/weak_call_strong.c")
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/weak_call_read.c" PROPERTIES COMPILE_OPTIONS "-O2")
+    set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/weak_call_strong.c" PROPERTIES COMPILE_OPTIONS "-fno-lto")
+endif()
