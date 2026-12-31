@@ -78,6 +78,9 @@ unsigned long long host_clock_ms(void)
 #include <linux/futex.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+// The futex compares the 32 bits at its address. These must be the low 32 bits of the word, because the lane word
+// keeps its state bits and the low bits of its generation there. On a big-endian host they are the last 4 bytes.
+#define HOST_WAIT_FUTEX_OFFSET (EMBED_BIG_ENDIAN ? (EMBED_SIZEOF(embed_atomic_word_value) - 4u) : 0u)
 #elif defined(__APPLE__)
 #include <stdint.h>
 extern int __ulock_wait(uint32_t operation, void *address, uint64_t value, uint32_t timeout_us);
@@ -95,12 +98,11 @@ int embed_word_wait(const EmbedWordWaitCfg *args)
         return EMBED_CALL(embed_atomic_word_table.load, EmbedAtomicWordLoadCfg, .word = args->word) != args->old_value;
     }
 #if defined(__linux__)
-    // The futex compares 32 bits. On this little-endian host that is the whole word of 32 bits, or the low half of a
-    // word of 64 bits. Those bits hold the state bits of the lane word and the low bits of its generation. The sleeper
-    // tests the whole word again after the wake. The system call takes the address of an atomic word as a plain
-    // pointer. The address goes through embed_address, so no cast removes the qualifier.
+    // The futex compares the low 32 bits of the word at HOST_WAIT_FUTEX_OFFSET with the low 32 bits of old_value. The
+    // sleeper tests the whole word again after the wake. The system call takes the address of an atomic word as a
+    // plain pointer. The address goes through embed_address, so no cast removes the qualifier.
     const struct timespec span = EMBED_CALL(host_wait_timespec, HostWaitLimitCfg, .nanoseconds = args->nanoseconds);
-    (void)syscall(SYS_futex, (void *)(embed_address)&args->word->value, FUTEX_WAIT_PRIVATE,
+    (void)syscall(SYS_futex, (void *)((embed_address)&args->word->value + HOST_WAIT_FUTEX_OFFSET), FUTEX_WAIT_PRIVATE,
                   (unsigned int)args->old_value, (args->nanoseconds == EMBED_WAIT_INFINITE) ? NULL : &span, NULL, 0);
 #elif defined(__APPLE__)
     // __ulock_wait takes microseconds in 32 bits, 0 for no end. The limit rounds up.
@@ -128,7 +130,9 @@ int embed_word_wait(const EmbedWordWaitCfg *args)
 void embed_word_wake(const EmbedWordWakeCfg *args)
 {
 #if defined(__linux__)
-    (void)syscall(SYS_futex, (void *)(embed_address)&args->word->value, FUTEX_WAKE_PRIVATE, INT_MAX, NULL, NULL, 0);
+    // The wake takes the address of the wait, so the futex finds each sleeper on the word
+    (void)syscall(SYS_futex, (void *)((embed_address)&args->word->value + HOST_WAIT_FUTEX_OFFSET), FUTEX_WAKE_PRIVATE,
+                  INT_MAX, NULL, NULL, 0);
 #elif defined(__APPLE__)
     const uint32_t operation =
         (EMBED_SIZEOF(embed_atomic_word_value) == 8u) ? HOST_ULOCK_COMPARE_AND_WAIT64 : HOST_ULOCK_COMPARE_AND_WAIT;
