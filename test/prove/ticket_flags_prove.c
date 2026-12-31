@@ -46,7 +46,7 @@ typedef struct
 /** @brief One transition of the input stamp, with the job of a push and the lane of a pop. */
 static ProveAnswer prove_transition(unsigned int transition, embed_word input, void *push_job, unsigned int lane)
 {
-    ProveAnswer answer = {EMBED_FALSE, NULL, 0u};
+    ProveAnswer answer = {EMBED_FALSE, EMBED_NULL, 0u};
 
     switch (transition)
     {
@@ -187,7 +187,7 @@ int main(void)
     }
     if (reads_job && !answer.landed)
     {
-        PROVE_ASSERT(answer.job == NULL, "a pop that fails gives no job");
+        PROVE_ASSERT(answer.job == EMBED_NULL, "a pop that fails gives no job");
     }
 
     // job_flip_changes_check: a single-bit error at any place of the pointer changes its check

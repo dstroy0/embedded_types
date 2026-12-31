@@ -99,8 +99,8 @@ GENMC_CLANG = "/usr/lib/llvm-20/bin/clang"
 INCLUDES = ["include", "test/prove", "test/support"]
 
 # Each mutant: a name, the header under include/, and the edits, each a text and the text that replaces it. Each one
-# removes or weakens one fence or one order of the C11 arm, which GenMC compiles. The mutant arm runs the clients on a
-# copy of include/ with the edits, and one client must fail on it.
+# removes or weakens one fence or one order of the C11 arm under clang, the arm that GenMC compiles. The mutant arm runs
+# the clients on a copy of include/ with the edits, and one client must fail on it.
 MUTANTS = [
     ("entry_fence", "embed_turnstile.h",
      [("            EMBED_ATOMIC_ORDERED();\n            return place;", "            return place;")]),
@@ -116,26 +116,29 @@ MUTANTS = [
        "        EMBED_CALL(embed_turnstile_open_lane_count, EmbedTurnstileOpenLaneCountCfg, args->set);\n"
        "    EMBED_ATOMIC_ORDERED();\n")]),
     ("fences_acq_rel", "embed_atomic.h",
-     [("atomic_thread_fence(memory_order_seq_cst)", "atomic_thread_fence(memory_order_acq_rel)")]),
+     [("__c11_atomic_thread_fence(__ATOMIC_SEQ_CST)", "__c11_atomic_thread_fence(__ATOMIC_ACQ_REL)")]),
     ("load_relaxed", "embed_atomic.h",
-     [("(&(word_)->value, memory_order_acquire)", "(&(word_)->value, memory_order_relaxed)")]),
+     [("__c11_atomic_load(&(word_)->value, __ATOMIC_ACQUIRE)", "__c11_atomic_load(&(word_)->value, __ATOMIC_RELAXED)")]),
     ("store_relaxed", "embed_atomic.h",
-     [("(value_), memory_order_release)", "(value_), memory_order_relaxed)")]),
+     [("__c11_atomic_store(&(word_)->value, (value_), __ATOMIC_RELEASE)",
+       "__c11_atomic_store(&(word_)->value, (value_), __ATOMIC_RELAXED)")]),
     ("exchange_relaxed", "embed_atomic.h",
-     [("atomic_exchange_explicit(&(word_)->value, (value_), memory_order_acq_rel)",
-       "atomic_exchange_explicit(&(word_)->value, (value_), memory_order_relaxed)")]),
+     [("__c11_atomic_exchange(&(word_)->value, (value_), __ATOMIC_ACQ_REL)",
+       "__c11_atomic_exchange(&(word_)->value, (value_), __ATOMIC_RELAXED)")]),
     ("add_relaxed", "embed_atomic.h",
-     [("atomic_fetch_add_explicit(&(word_)->value, (value_), memory_order_acq_rel)",
-       "atomic_fetch_add_explicit(&(word_)->value, (value_), memory_order_relaxed)")]),
+     [("__c11_atomic_fetch_add(&(word_)->value, (value_), __ATOMIC_ACQ_REL)",
+       "__c11_atomic_fetch_add(&(word_)->value, (value_), __ATOMIC_RELAXED)")]),
     ("or_relaxed", "embed_atomic.h",
-     [("atomic_fetch_or_explicit(&(word_)->value, (value_), memory_order_acq_rel)",
-       "atomic_fetch_or_explicit(&(word_)->value, (value_), memory_order_relaxed)")]),
+     [("__c11_atomic_fetch_or(&(word_)->value, (value_), __ATOMIC_ACQ_REL)",
+       "__c11_atomic_fetch_or(&(word_)->value, (value_), __ATOMIC_RELAXED)")]),
     ("and_relaxed", "embed_atomic.h",
-     [("atomic_fetch_and_explicit(&(word_)->value, (value_), memory_order_acq_rel)",
-       "atomic_fetch_and_explicit(&(word_)->value, (value_), memory_order_relaxed)")]),
+     [("__c11_atomic_fetch_and(&(word_)->value, (value_), __ATOMIC_ACQ_REL)",
+       "__c11_atomic_fetch_and(&(word_)->value, (value_), __ATOMIC_RELAXED)")]),
     ("swap_if_relaxed", "embed_atomic.h",
-     [("(value_), memory_order_acq_rel, ", "(value_), memory_order_relaxed, "),
-      ("memory_order_acquire))", "memory_order_relaxed))")]),
+     [("__c11_atomic_compare_exchange_strong(&(word_)->value, (expected_), (value_), __ATOMIC_ACQ_REL,        \\\n"
+       "                                                      __ATOMIC_ACQUIRE))",
+       "__c11_atomic_compare_exchange_strong(&(word_)->value, (expected_), (value_), __ATOMIC_RELAXED,        \\\n"
+       "                                                      __ATOMIC_RELAXED))")]),
 ]
 # Dat3M checks the litmus tests of test/prove/ptx under the PTX model of ISA 7.5. Each host builds this tag of its
 # source in JVM mode, with the JDK and Maven of the distribution.
@@ -240,7 +243,13 @@ def cbmc(root, source, unwind, defines, reach):
     failed = [line.strip() for line in text.splitlines() if line.rstrip().endswith("FAILURE")]
     if stopped:
         failed.append("timed out after %d s" % RUN_SECONDS)
-    return "VERIFICATION SUCCESSFUL" in text and not stopped, failed, text, seconds
+    held = "VERIFICATION SUCCESSFUL" in text and not stopped
+    if not held and not failed:
+        # No property failed, so CBMC stopped before its checks. Its own lines name the cause: the location of a
+        # parse or a type error, then the error that ends the run.
+        failed = [line.strip() for line in text.splitlines()
+                  if line.startswith("file ") or "error" in line.lower()][:4] or [text.strip()[-300:]]
+    return held, failed, text, seconds
 
 
 def log_name(run_root, name, arm, label):
